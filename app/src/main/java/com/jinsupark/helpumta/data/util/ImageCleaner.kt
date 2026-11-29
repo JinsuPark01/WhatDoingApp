@@ -18,7 +18,7 @@ import javax.inject.Singleton
  * 호출자의 코루틴에서 기다리면
  *  - 토스트·위젯·통계 갱신이 전부 그만큼 늦어지고
  *  - 그 사이 취소가 일어나면 runCatching이 취소 예외까지 삼켜서
- *    뒤따르는 suspend 작업이 조용히 사라진다. (위젯 갱신이 안 되던 원인)
+ *    뒤따르는 suspend 작업이 조용히 사라진다.
  */
 @Singleton
 class ImageCleaner @Inject constructor(
