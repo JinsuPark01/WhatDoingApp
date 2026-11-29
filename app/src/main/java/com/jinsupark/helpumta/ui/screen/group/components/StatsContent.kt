@@ -1,10 +1,13 @@
 package com.jinsupark.helpumta.ui.screen.group.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +29,8 @@ fun StatsContent(
     onSaveGoal: (Int?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showGoalDialog by remember { mutableStateOf(false) }
+    var showGoalSheet by remember { mutableStateOf(false) }
+    val openSheet = { if (!isSavingGoal) showGoalSheet = true }
 
     // 목표 줄의 이름: 프로필 → 이번 주 기록의 이름 → 기본값
     fun nameOf(uid: String): String =
@@ -43,40 +47,18 @@ fun StatsContent(
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         // ── 이번 주 목표: 그룹원끼리 서로의 진행도를 본다
-        StatsSection(
-            title = "이번 주 목표",
-            action = {
-                TextButton(
-                    onClick = { showGoalDialog = true },
-                    enabled = !isSavingGoal,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                ) {
-                    Text(
-                        text = if (stats.myWeeklyGoal == null) "설정" else "변경",
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-        ) {
-            if (stats.goalProgress.isEmpty()) {
-                Text(
-                    text = "목표를 정하면 그룹원과 이번 주 진행도를 함께 볼 수 있어요",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
+        //    설정 버튼을 따로 두지 않는다 — 목표가 없으면 '정하기' 줄, 있으면 내 줄의 진행 수치가 입구.
+        StatsSection(title = "이번 주 목표") {
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 if (stats.myWeeklyGoal == null) {
-                    Text(
-                        text = "나는 아직 목표가 없어요",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(12.dp))
+                    SetGoalRow(onClick = openSheet)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    stats.goalProgress.forEach { progress ->
-                        GoalRow(name = nameOf(progress.userId), progress = progress)
-                    }
+                stats.goalProgress.forEach { progress ->
+                    GoalRow(
+                        name = nameOf(progress.userId),
+                        progress = progress,
+                        onEdit = if (progress.isMe) openSheet else null
+                    )
                 }
             }
         }
@@ -154,12 +136,12 @@ fun StatsContent(
         }
     }
 
-    if (showGoalDialog) {
-        WeeklyGoalDialog(
+    if (showGoalSheet) {
+        WeeklyGoalSheet(
             currentGoal = stats.myWeeklyGoal,
-            onDismiss = { showGoalDialog = false },
+            onDismiss = { showGoalSheet = false },
             onSave = { goal ->
-                showGoalDialog = false
+                showGoalSheet = false
                 onSaveGoal(goal)
             }
         )
@@ -174,24 +156,15 @@ fun StatsContent(
 @Composable
 private fun StatsSection(
     title: String,
-    action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            action?.invoke()
-        }
-        // 버튼이 있는 제목 줄은 버튼 높이만큼 이미 여유가 있다
-        Spacer(Modifier.height(if (action == null) 12.dp else 4.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(12.dp))
         content()
     }
 }
@@ -222,13 +195,44 @@ private fun MetricItem(value: String, label: String) {
     }
 }
 
+// 목표가 없을 때의 입구 — 버튼이 아니라 한 줄 전체가 눌린다 (토스 설정 줄 문법)
+@Composable
+private fun SetGoalRow(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "내 목표 정하기",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
 /**
- * 목표 한 줄 — 그룹원 비교 줄과 같은 문법(이름 / 수치 / 막대)을 써서 섹션끼리 따로 놀지 않게.
- * 비교 대상이 '다른 사람'이 아니라 '각자의 목표'라 막대는 목표 대비 비율이다.
+ * 목표 한 줄 — 그룹원 비교 줄과 같은 문법(이름 / 수치 / 막대).
+ * 막대는 목표 일수만큼 칸을 나눈다 — 비율 막대보다 '몇 번 남았는지'가 바로 보인다.
+ * 내 줄은 오른쪽 '0/3일 >'만 눌린다. 줄 전체에 클립을 걸면 아래 막대 양끝이 둥근 모서리에 깎인다.
  */
 @Composable
-private fun GoalRow(name: String, progress: GoalProgress) {
-    Column {
+private fun GoalRow(
+    name: String,
+    progress: GoalProgress,
+    onEdit: (() -> Unit)?
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -255,21 +259,64 @@ private fun GoalRow(name: String, progress: GoalProgress) {
                     )
                     Spacer(Modifier.width(6.dp))
                 }
-                Text(
-                    text = "${progress.days}/${progress.goal}일",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
+                Row(
+                    modifier = if (onEdit != null) Modifier
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(onClick = onEdit)
+                        .padding(start = 6.dp, top = 2.dp, bottom = 2.dp)
+                    else Modifier,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${progress.days}/${progress.goal}일",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (onEdit != null) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "목표 수정",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(8.dp))
 
-        RatioBar(
-            ratio = progress.ratio,
+        SegmentBar(
+            total = progress.goal,
+            filled = progress.days,
             color = if (progress.isMe) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
         )
+    }
+}
+
+// 목표 일수만큼 나눈 칸 막대. 목표를 넘겨도 전부 찬 상태로 끝난다
+@Composable
+private fun SegmentBar(total: Int, filled: Int, color: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        repeat(total) { index ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(
+                        if (index < filled) color
+                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+            )
+        }
     }
 }
 

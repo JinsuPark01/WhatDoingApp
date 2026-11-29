@@ -451,13 +451,14 @@ private fun GroupDetailContent(
 }
 
 /**
- * 기록 사이 구분선.
+ * 기록 사이 구분선 (탭 바닥선도 같은 규격).
  * outlineVariant는 배경과 명도 차가 작아 다크 모드에서 사라질 수 있다
  * (TodayDots·통계 막대에서 두 번 겪은 함정) → onSurfaceVariant에 투명도.
  */
 @Composable
-private fun ListDivider() {
+private fun ListDivider(modifier: Modifier = Modifier) {
     HorizontalDivider(
+        modifier = modifier,
         thickness = 1.dp,
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
     )
@@ -468,52 +469,60 @@ private fun ListDivider() {
  * 기본 TabRow는 선택/비선택 모두 primary로 칠해서 화면에 주황이 과해지고,
  * 인디케이터 오프셋 API가 Material3 버전마다 달라 손이 더 간다.
  * 선택된 탭만 onSurface로 또렷하게, 밑줄은 짧은 알약 하나.
+ *
+ * 바닥선은 화면 끝까지 — 기록 구분선(콘텐츠 폭)과 달리 탭 영역과 본문을 나누는 경계라서.
+ * 선택 밑줄이 그 위에 겹치도록 탭 아래쪽 패딩을 두지 않는다.
  */
 @Composable
 private fun GroupTabs(
     selected: GroupDetailContract.Tab,
     onSelect: (GroupDetailContract.Tab) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-    ) {
-        GroupDetailContract.Tab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable { onSelect(tab) }
-                    .padding(vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    // when으로 쓰면 탭이 늘어났을 때 컴파일이 깨져서 알려준다
-                    text = when (tab) {
-                        GroupDetailContract.Tab.RECORDS -> "기록"
-                        GroupDetailContract.Tab.STATS -> "통계"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                )
+    Box(modifier = Modifier.fillMaxWidth()) {
+        // 먼저 그려서 밑줄 아래에 깔리게 한다
+        ListDivider(modifier = Modifier.align(Alignment.BottomCenter))
 
-                Spacer(Modifier.height(8.dp))
-
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .width(24.dp)
-                            .height(2.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.onSurface)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+        ) {
+            GroupDetailContract.Tab.entries.forEach { tab ->
+                val isSelected = tab == selected
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onSelect(tab) }
+                        .padding(top = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        // when으로 쓰면 탭이 늘어났을 때 컴파일이 깨져서 알려준다
+                        text = when (tab) {
+                            GroupDetailContract.Tab.RECORDS -> "기록"
+                            GroupDetailContract.Tab.STATS -> "통계"
+                        },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
-                } else {
-                    Spacer(Modifier.height(2.dp))
+
+                    Spacer(Modifier.height(12.dp))
+
+                    if (isSelected) {
+                        Box(
+                            modifier = Modifier
+                                .width(24.dp)
+                                .height(2.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.onSurface)
+                        )
+                    } else {
+                        Spacer(Modifier.height(2.dp))
+                    }
                 }
             }
         }
