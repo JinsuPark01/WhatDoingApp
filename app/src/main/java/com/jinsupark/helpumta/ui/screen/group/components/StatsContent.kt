@@ -6,13 +6,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.jinsupark.helpumta.domain.model.GoalProgress
 import com.jinsupark.helpumta.domain.model.GroupStats
 import com.jinsupark.helpumta.domain.model.MemberStat
 
@@ -20,8 +21,19 @@ import com.jinsupark.helpumta.domain.model.MemberStat
 fun StatsContent(
     stats: GroupStats,
     todayIndex: Int,
+    memberNames: Map<String, String>,      // uid → 닉네임
+    isSavingGoal: Boolean,
+    onSaveGoal: (Int?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showGoalDialog by remember { mutableStateOf(false) }
+
+    // 목표 줄의 이름: 프로필 → 이번 주 기록의 이름 → 기본값
+    fun nameOf(uid: String): String =
+        memberNames[uid]
+            ?: stats.memberRanking.find { it.userId == uid }?.userName
+            ?: "멤버"
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -30,6 +42,47 @@ fun StatsContent(
         // 섹션 사이 = 24dp + 구분선 + 24dp
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
+        // ── 이번 주 목표: 그룹원끼리 서로의 진행도를 본다
+        StatsSection(
+            title = "이번 주 목표",
+            action = {
+                TextButton(
+                    onClick = { showGoalDialog = true },
+                    enabled = !isSavingGoal,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                ) {
+                    Text(
+                        text = if (stats.myWeeklyGoal == null) "설정" else "변경",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+        ) {
+            if (stats.goalProgress.isEmpty()) {
+                Text(
+                    text = "목표를 정하면 그룹원과 이번 주 진행도를 함께 볼 수 있어요",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                if (stats.myWeeklyGoal == null) {
+                    Text(
+                        text = "나는 아직 목표가 없어요",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    stats.goalProgress.forEach { progress ->
+                        GoalRow(name = nameOf(progress.userId), progress = progress)
+                    }
+                }
+            }
+        }
+
+        SectionDivider()
+
         // ── 이번 주: 시간이 주인공, 차트가 본체
         StatsSection(title = "이번 주") {
             Text(
@@ -100,6 +153,17 @@ fun StatsContent(
             }
         }
     }
+
+    if (showGoalDialog) {
+        WeeklyGoalDialog(
+            currentGoal = stats.myWeeklyGoal,
+            onDismiss = { showGoalDialog = false },
+            onSave = { goal ->
+                showGoalDialog = false
+                onSaveGoal(goal)
+            }
+        )
+    }
 }
 
 /**
@@ -110,15 +174,24 @@ fun StatsContent(
 @Composable
 private fun StatsSection(
     title: String,
+    action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            action?.invoke()
+        }
+        // 버튼이 있는 제목 줄은 버튼 높이만큼 이미 여유가 있다
+        Spacer(Modifier.height(if (action == null) 12.dp else 4.dp))
         content()
     }
 }
@@ -145,6 +218,57 @@ private fun MetricItem(value: String, label: String) {
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * 목표 한 줄 — 그룹원 비교 줄과 같은 문법(이름 / 수치 / 막대)을 써서 섹션끼리 따로 놀지 않게.
+ * 비교 대상이 '다른 사람'이 아니라 '각자의 목표'라 막대는 목표 대비 비율이다.
+ */
+@Composable
+private fun GoalRow(name: String, progress: GoalProgress) {
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (progress.isMe) "$name (나)" else name,
+                style = if (progress.isMe) MaterialTheme.typography.titleSmall
+                else MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+
+            Spacer(Modifier.width(8.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (progress.isAchieved) {
+                    Text(
+                        text = "달성",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    text = "${progress.days}/${progress.goal}일",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        RatioBar(
+            ratio = progress.ratio,
+            color = if (progress.isMe) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
         )
     }
 }

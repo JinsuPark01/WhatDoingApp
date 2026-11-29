@@ -31,4 +31,7 @@ interface GroupRepository {
     suspend fun joinGroup(groupId: String, userId: String): Result<Boolean>
     suspend fun leaveGroup(groupId: String, userId: String): Result<Unit>
     suspend fun getMemberIds(groupId: String): Result<List<String>>
+
+    /** 내 주간 목표 설정. goal == null 이면 목표를 끈다(키 삭제) */
+    suspend fun setWeeklyGoal(groupId: String, userId: String, goal: Int?): Result<Unit>
 }

@@ -3,6 +3,8 @@ package com.jinsupark.helpumta.data.repository
 import android.net.Uri
 import com.jinsupark.helpumta.domain.model.Group
 import com.jinsupark.helpumta.domain.repository.GroupRepository
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import kotlinx.coroutines.tasks.await
@@ -218,8 +220,13 @@ class GroupRepositoryImpl @Inject constructor(
                     transaction.delete(docRef)
                     snapshot.getString("imageUrl")?.takeIf { it.isNotBlank() }
                 } else {
-                    // 멤버 남아있음 → 읽은 값 기준으로 직접 write (트랜잭션 정합성)
-                    transaction.update(docRef, "members", remaining)
+                    // 나가면 그룹에 남긴 내 흔적을 지운다 (리액션·기록과 같은 원칙) → 목표 키도 함께 삭제.
+                    // 목표가 없던 사람이면 goals 필드는 바뀌지 않는다.
+                    transaction.update(
+                        docRef,
+                        FieldPath.of("members"), remaining,
+                        FieldPath.of("goals", userId), FieldValue.delete()
+                    )
                     null
                 }
             }.await()
@@ -233,7 +240,6 @@ class GroupRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
-
     override suspend fun getMemberIds(groupId: String): Result<List<String>> {
         return try {
             val doc = firestore.collection("groups").document(groupId).get().await()
@@ -243,6 +249,26 @@ class GroupRepositoryImpl @Inject constructor(
             val members = (doc.get("members") as? List<*>)?.filterIsInstance<String>()
                 ?: emptyList()
             Result.success(members)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun setWeeklyGoal(
+        groupId: String,
+        userId: String,
+        goal: Int?
+    ): Result<Unit> {
+        return try {
+            // 리액션과 같은 방식 — goals 맵 전체가 아니라 '내 키' 하나만 갱신한다.
+            // 여러 멤버가 동시에 바꿔도 서로 덮어쓰지 않아 트랜잭션이 필요 없다.
+            firestore.collection("groups").document(groupId)
+                .update(
+                    FieldPath.of("goals", userId),
+                    goal ?: FieldValue.delete()
+                )
+                .await()
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }

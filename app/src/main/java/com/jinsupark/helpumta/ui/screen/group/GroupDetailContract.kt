@@ -28,6 +28,7 @@ object GroupDetailContract {
         val stats: GroupStats? = null,          // null이면 아직 미로드
         val isStatsLoading: Boolean = false,
         val statsErrorMessage: String? = null,
+        val isSavingGoal: Boolean = false,
 
         // 캘린더
         val calendarMonth: Long = 0L,                        // 표시 중인 달의 1일 00:00
@@ -49,6 +50,7 @@ object GroupDetailContract {
         data class SelectTab(val tab: Tab) : Intent
         data object OpenCalendar : Intent                      // 캘린더 열기 — 해당 달 표시 로드
         data class MoveMonth(val offset: Int) : Intent         // 캘린더 월 이동
+        data class SetWeeklyGoal(val goal: Int?) : Intent      // null이면 목표 끄기
     }
 
     sealed interface SideEffect {

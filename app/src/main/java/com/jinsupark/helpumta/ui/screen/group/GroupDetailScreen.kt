@@ -365,7 +365,15 @@ private fun GroupDetailContent(
                                     uiState.stats != null -> {
                                         StatsContent(
                                             stats = uiState.stats,
-                                            todayIndex = todayDayIndex()
+                                            todayIndex = todayDayIndex(),
+                                            // 이번 주 기록이 없는 멤버도 목표 줄에 이름이 나와야 해서 프로필 닉네임을 넘긴다
+                                            memberNames = uiState.memberProfiles
+                                                .mapValues { it.value.nickname }
+                                                .filterValues { it.isNotBlank() },
+                                            isSavingGoal = uiState.isSavingGoal,
+                                            onSaveGoal = { goal ->
+                                                onIntent(GroupDetailContract.Intent.SetWeeklyGoal(goal))
+                                            }
                                         )
                                     }
                                 }

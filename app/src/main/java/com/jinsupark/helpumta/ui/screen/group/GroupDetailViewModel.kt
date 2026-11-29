@@ -2,6 +2,7 @@ package com.jinsupark.helpumta.ui.screen.group
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jinsupark.helpumta.domain.model.GoalProgress
 import com.jinsupark.helpumta.domain.model.Reaction
 import com.jinsupark.helpumta.domain.usecase.DeleteRecordUseCase
 import com.jinsupark.helpumta.domain.usecase.GetCurrentUserIdUseCase
@@ -13,6 +14,7 @@ import com.jinsupark.helpumta.domain.usecase.GetRecordsByGroupUseCase
 import com.jinsupark.helpumta.domain.usecase.HasWroteTodayUseCase
 import com.jinsupark.helpumta.domain.usecase.LeaveGroupUseCase
 import com.jinsupark.helpumta.domain.usecase.SetReactionUseCase
+import com.jinsupark.helpumta.domain.usecase.SetWeeklyGoalUseCase
 import com.jinsupark.helpumta.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
@@ -38,6 +40,7 @@ class GroupDetailViewModel @Inject constructor(
     private val getMyRecordDatesUseCase: GetMyRecordDatesUseCase,
     private val getMemberProfilesUseCase: GetMemberProfilesUseCase,
     private val setReactionUseCase: SetReactionUseCase,
+    private val setWeeklyGoalUseCase: SetWeeklyGoalUseCase,
     private val widgetUpdater: WidgetUpdater
 ) : ViewModel() {
 
@@ -71,6 +74,7 @@ class GroupDetailViewModel @Inject constructor(
             is GroupDetailContract.Intent.SelectTab -> selectTab(intent.tab)
             GroupDetailContract.Intent.OpenCalendar -> openCalendar()
             is GroupDetailContract.Intent.MoveMonth -> moveMonth(intent.offset)
+            is GroupDetailContract.Intent.SetWeeklyGoal -> setWeeklyGoal(intent.goal)
         }
     }
 
@@ -266,6 +270,61 @@ class GroupDetailViewModel @Inject constructor(
                     else record.copy(
                         reactions = if (reaction == null) record.reactions - uid
                         else record.reactions + (uid to reaction)
+                    )
+                }
+            )
+        }
+    }
+
+    // --- 주간 목표 ---
+
+    /**
+     * 저장이 성공한 뒤에 화면의 '내 진행도'만 바꾼다.
+     * 통계를 다시 불러오면 스피너로 화면이 깜빡이고, 바뀐 건 내 목표 하나뿐이라 재조회할 이유가 없다.
+     */
+    private fun setWeeklyGoal(goal: Int?) {
+        val groupId = _uiState.value.groupId
+        val uid = _uiState.value.currentUserId ?: return
+        if (groupId.isBlank() || _uiState.value.isSavingGoal) return
+        if (_uiState.value.stats?.myWeeklyGoal == goal) return
+
+        _uiState.update { it.copy(isSavingGoal = true) }
+
+        viewModelScope.launch {
+            setWeeklyGoalUseCase(groupId, goal).fold(
+                onSuccess = {
+                    _uiState.update { state ->
+                        state.copy(
+                            isSavingGoal = false,
+                            stats = state.stats?.let { stats ->
+                                val others = stats.goalProgress.filterNot { it.isMe }
+                                val mine = goal?.let {
+                                    GoalProgress(userId = uid, goal = it, days = stats.myWeeklyDays, isMe = true)
+                                }
+                                stats.copy(
+                                    myWeeklyGoal = goal,
+                                    goalProgress = listOfNotNull(mine) + others
+                                )
+                            },
+                            // 그룹 정보 수정 화면 등에서 쓰는 group.goals도 맞춰둔다
+                            group = state.group?.let { group ->
+                                group.copy(
+                                    goals = if (goal == null) group.goals - uid
+                                    else group.goals + (uid to goal)
+                                )
+                            }
+                        )
+                    }
+                    _sideEffect.emit(
+                        GroupDetailContract.SideEffect.ShowToast(
+                            if (goal == null) "목표를 껐어요" else "이번 주 목표를 주 ${goal}일로 정했어요"
+                        )
+                    )
+                },
+                onFailure = {
+                    _uiState.update { it.copy(isSavingGoal = false) }
+                    _sideEffect.emit(
+                        GroupDetailContract.SideEffect.ShowToast("목표를 저장하지 못했어요. 다시 시도해주세요.")
                     )
                 }
             )

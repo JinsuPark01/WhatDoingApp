@@ -1,20 +1,25 @@
 package com.jinsupark.helpumta.domain.usecase
 
+import com.jinsupark.helpumta.domain.model.GoalProgress
 import com.jinsupark.helpumta.domain.model.GroupStats
 import com.jinsupark.helpumta.domain.model.MemberStat
 import com.jinsupark.helpumta.domain.model.WorkoutRecord
 import com.jinsupark.helpumta.domain.repository.AuthRepository
+import com.jinsupark.helpumta.domain.repository.GroupRepository
 import com.jinsupark.helpumta.domain.repository.RecordRepository
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import java.util.Calendar
 import javax.inject.Inject
 
 class GetGroupStatsUseCase @Inject constructor(
     private val recordRepository: RecordRepository,
+    private val groupRepository: GroupRepository,
     private val authRepository: AuthRepository
 ) {
-    suspend operator fun invoke(groupId: String): Result<GroupStats> {
+    suspend operator fun invoke(groupId: String): Result<GroupStats> = coroutineScope {
         val userId = authRepository.getCurrentUserId()
-            ?: return Result.failure(Exception("로그인이 필요합니다"))
+            ?: return@coroutineScope Result.failure(Exception("로그인이 필요합니다"))
 
         val now = System.currentTimeMillis()
         // 최근 30일 + 이번 주/달을 모두 덮도록 넉넉히 조회 (쿼리 1회로 전 지표 계산)
@@ -25,20 +30,29 @@ class GetGroupStatsUseCase @Inject constructor(
         )
         val rangeEnd = endOfDay(now)
 
-        return recordRepository.getRecordsByGroup(groupId, rangeStart, rangeEnd)
-            .map { records -> buildStats(records, userId, now) }
+        // 기록과 목표(그룹 문서)는 서로 의존하지 않으므로 병렬 조회
+        val recordsDeferred = async { recordRepository.getRecordsByGroup(groupId, rangeStart, rangeEnd) }
+        val groupDeferred = async { groupRepository.getGroupById(groupId) }
+
+        val records = recordsDeferred.await().getOrElse { return@coroutineScope Result.failure(it) }
+        // 목표 조회 실패는 통계 전체를 막을 이유가 아니다 → 목표 없이 보여준다
+        val goals = groupDeferred.await().getOrNull()?.goals.orEmpty()
+
+        Result.success(buildStats(records, userId, now, goals))
     }
 
     private fun buildStats(
         records: List<WorkoutRecord>,
         userId: String,
-        now: Long
+        now: Long,
+        goals: Map<String, Int>
     ): GroupStats {
         val weekStart = startOfWeek(now)
         val monthStart = startOfMonth(now)
         val last30Start = startOfDayBefore(now, 29)
 
         val myRecords = records.filter { it.userId == userId }
+        val weekRecords = records.filter { it.createdAt >= weekStart }
 
         // 이번 주 요일별 (월=0 ... 일=6)
         val weekly = IntArray(7)
@@ -61,8 +75,7 @@ class GetGroupStatsUseCase @Inject constructor(
             .size
 
         // 이번 주 그룹원 순위
-        val ranking = records
-            .filter { it.createdAt >= weekStart }
+        val ranking = weekRecords
             .groupBy { it.userId }
             .map { (uid, list) ->
                 MemberStat(
@@ -75,12 +88,31 @@ class GetGroupStatsUseCase @Inject constructor(
             }
             .sortedByDescending { it.totalMinutes }
 
+        // 주간 목표 진행도 — 목표를 켠 멤버 전원 (이번 주 기록이 0일인 사람도 포함)
+        val weekDaysByUser = weekRecords
+            .groupBy { it.userId }
+            .mapValues { (_, list) -> list.map { dayKey(it.createdAt) }.distinct().size }
+
+        val goalProgress = goals
+            .map { (uid, goal) ->
+                GoalProgress(
+                    userId = uid,
+                    goal = goal,
+                    days = weekDaysByUser[uid] ?: 0,
+                    isMe = uid == userId
+                )
+            }
+            // 나 먼저, 그다음 진행률 높은 순
+            .sortedWith(compareByDescending<GoalProgress> { it.isMe }.thenByDescending { it.ratio })
+
         return GroupStats(
             myWeeklyMinutes = weekly.toList(),
             myMonthlyMinutes = monthlyMinutes,
             myMonthlyDays = monthlyDays,
             myActiveDaysLast30 = activeDays,
-            memberRanking = ranking
+            memberRanking = ranking,
+            myWeeklyGoal = goals[userId],
+            goalProgress = goalProgress
         )
     }
 
