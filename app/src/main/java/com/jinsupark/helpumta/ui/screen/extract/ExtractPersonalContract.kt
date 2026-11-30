@@ -1,6 +1,7 @@
 package com.jinsupark.helpumta.ui.screen.extract
 
 import android.graphics.Bitmap
+import android.net.Uri
 import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
 import com.jinsupark.helpumta.domain.model.MonthActivity
 
@@ -14,6 +15,7 @@ object ExtractPersonalContract {
         val style: ExtractPersonalStyle = ExtractPersonalStyle(),
         val isLoading: Boolean = false,
         val isSaving: Boolean = false,
+        val isSharing: Boolean = false,
         val errorMessage: String? = null
     )
 
@@ -22,10 +24,12 @@ object ExtractPersonalContract {
         data class UpdateStyle(val style: ExtractPersonalStyle) : Intent
         data class SelectPhoto(val url: String) : Intent
         data class Save(val bitmap: Bitmap) : Intent
+        data class Share(val bitmap: Bitmap) : Intent
     }
 
     sealed interface SideEffect {
         data class ShowToast(val message: String) : SideEffect
+        data class ShareImage(val uri: Uri) : SideEffect
         data object NavigateBack : SideEffect
     }
 }

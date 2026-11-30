@@ -50,6 +50,7 @@ class ExtractPersonalViewModel @Inject constructor(
             is ExtractPersonalContract.Intent.UpdateStyle -> updateStyle(intent.style)
             is ExtractPersonalContract.Intent.SelectPhoto -> selectPhoto(intent.url)
             is ExtractPersonalContract.Intent.Save -> save(intent.bitmap)
+            is ExtractPersonalContract.Intent.Share -> share(intent.bitmap)
         }
     }
 
@@ -122,7 +123,7 @@ class ExtractPersonalViewModel @Inject constructor(
     }
 
     private fun save(bitmap: Bitmap) {
-        if (_uiState.value.isSaving) return
+        if (_uiState.value.isSaving || _uiState.value.isSharing) return
         _uiState.update { it.copy(isSaving = true) }
 
         viewModelScope.launch {
@@ -136,6 +137,25 @@ class ExtractPersonalViewModel @Inject constructor(
                 onFailure = {
                     _uiState.update { it.copy(isSaving = false) }
                     _sideEffect.emit(ExtractPersonalContract.SideEffect.ShowToast("저장에 실패했어요. 다시 시도해주세요."))
+                }
+            )
+        }
+    }
+
+    // 공유는 화면을 닫지 않는다 — 돌아와서 다른 앱으로 또 보낼 수 있어야 한다
+    private fun share(bitmap: Bitmap) {
+        if (_uiState.value.isSaving || _uiState.value.isSharing) return
+        _uiState.update { it.copy(isSharing = true) }
+
+        viewModelScope.launch {
+            imageSaver.saveForShare(bitmap).fold(
+                onSuccess = { uri ->
+                    _uiState.update { it.copy(isSharing = false) }
+                    _sideEffect.emit(ExtractPersonalContract.SideEffect.ShareImage(uri))
+                },
+                onFailure = {
+                    _uiState.update { it.copy(isSharing = false) }
+                    _sideEffect.emit(ExtractPersonalContract.SideEffect.ShowToast("공유할 이미지를 만들지 못했어요"))
                 }
             )
         }

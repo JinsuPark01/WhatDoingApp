@@ -25,10 +25,12 @@ import com.jinsupark.helpumta.domain.model.ExtractSlot
 import com.jinsupark.helpumta.domain.model.ExtractStyle
 import com.jinsupark.helpumta.domain.model.ExtractTemplate
 import com.jinsupark.helpumta.ui.component.PillChip
+import com.jinsupark.helpumta.ui.screen.extract.components.CardActionButtons
 import com.jinsupark.helpumta.ui.screen.extract.components.ControlRow
 import com.jinsupark.helpumta.ui.screen.extract.components.ExtractPreview
 import com.jinsupark.helpumta.ui.screen.extract.components.PaletteSwatch
 import com.jinsupark.helpumta.ui.screen.extract.components.ReorderSheet
+import com.jinsupark.helpumta.ui.util.shareImage
 import kotlinx.coroutines.launch
 
 @Composable
@@ -59,14 +61,14 @@ fun ExtractScreen(
     val isImagesReady = uiState.style.template == ExtractTemplate.TYPO ||
             settledImageCount >= totalImageCount
 
-    val saveBitmap: () -> Unit = {
-        scope.launch {
-            val bitmap = captureLayer.toImageBitmap().asAndroidBitmap()
-            viewModel.handleIntent(ExtractContract.Intent.Save(bitmap))
-        }
+    val capture: (suspend (android.graphics.Bitmap) -> Unit) -> Unit = { action ->
+        scope.launch { action(captureLayer.toImageBitmap().asAndroidBitmap()) }
+    }
+    val saveBitmap = {
+        capture { viewModel.handleIntent(ExtractContract.Intent.Save(it)) }
     }
 
-    // Android 9 이하용
+    // Android 9 이하 갤러리 저장용 (공유는 캐시를 써서 권한이 필요 없다)
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -83,6 +85,8 @@ fun ExtractScreen(
             when (effect) {
                 is ExtractContract.SideEffect.ShowToast ->
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
+                is ExtractContract.SideEffect.ShareImage ->
+                    context.shareImage(effect.uri)
                 ExtractContract.SideEffect.NavigateBack ->
                     onNavigateBack()
             }
@@ -164,11 +168,10 @@ fun ExtractScreen(
                         }
                     )
 
-                    val busy = uiState.isSaving || !isImagesReady
-                    // FAB는 아래 옵션 칩을 가린다 → 다른 폼 화면과 같은 하단 버튼으로
-                    Button(
-                        onClick = {
-                            if (busy) return@Button
+                    CardActionButtons(
+                        busy = uiState.isSaving || uiState.isSharing || !isImagesReady,
+                        enabled = true,
+                        onSave = {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                                 saveBitmap()
                             } else {
@@ -177,23 +180,10 @@ fun ExtractScreen(
                                 )
                             }
                         },
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp)
-                            .height(52.dp)
-                    ) {
-                        // 버튼을 스피너로 갈아끼우면 높이가 달라져 화면이 들썩인다 → 내용만 교체
-                        if (busy) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text("이미지 저장", style = MaterialTheme.typography.labelLarge)
+                        onShare = {
+                            capture { viewModel.handleIntent(ExtractContract.Intent.Share(it)) }
                         }
-                    }
+                    )
                 }
             }
         }

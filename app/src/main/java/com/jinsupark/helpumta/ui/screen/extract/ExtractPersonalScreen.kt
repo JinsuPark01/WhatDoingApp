@@ -35,9 +35,11 @@ import com.jinsupark.helpumta.domain.model.ExtractPersonalTemplate
 import com.jinsupark.helpumta.domain.model.ExtractRatio
 import com.jinsupark.helpumta.domain.model.ExtractTemplate
 import com.jinsupark.helpumta.ui.component.PillChip
+import com.jinsupark.helpumta.ui.screen.extract.components.CardActionButtons
 import com.jinsupark.helpumta.ui.screen.extract.components.ControlRow
 import com.jinsupark.helpumta.ui.screen.extract.components.ExtractPersonalPreview
 import com.jinsupark.helpumta.ui.screen.extract.components.PaletteSwatch
+import com.jinsupark.helpumta.ui.util.shareImage
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,11 +63,11 @@ fun ExtractPersonalScreen(
     var isPhotoSettled by remember(photoUrl) { mutableStateOf(false) }
     val isImageReady = photoUrl == null || isPhotoSettled
 
-    val saveBitmap: () -> Unit = {
-        scope.launch {
-            val bitmap = captureLayer.toImageBitmap().asAndroidBitmap()
-            viewModel.handleIntent(ExtractPersonalContract.Intent.Save(bitmap))
-        }
+    val capture: (suspend (android.graphics.Bitmap) -> Unit) -> Unit = { action ->
+        scope.launch { action(captureLayer.toImageBitmap().asAndroidBitmap()) }
+    }
+    val saveBitmap = {
+        capture { viewModel.handleIntent(ExtractPersonalContract.Intent.Save(it)) }
     }
 
     // Android 9 이하용
@@ -82,6 +84,8 @@ fun ExtractPersonalScreen(
                 is ExtractPersonalContract.SideEffect.ShowToast ->
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 ExtractPersonalContract.SideEffect.NavigateBack -> onNavigateBack()
+                is ExtractPersonalContract.SideEffect.ShareImage ->
+                    context.shareImage(effect.uri)
             }
         }
     }
@@ -163,35 +167,21 @@ fun ExtractPersonalScreen(
             )
 
             val canSave = activity != null && activity.activeDays > 0 && !uiState.isLoading
-            val busy = uiState.isSaving || (canSave && !isImageReady)
 
-            Button(
-                onClick = {
-                    if (busy || !canSave) return@Button
+            CardActionButtons(
+                busy = uiState.isSaving || uiState.isSharing || (canSave && !isImageReady),
+                enabled = canSave,
+                onSave = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         saveBitmap()
                     } else {
                         permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     }
                 },
-                enabled = canSave,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp)
-                    .height(52.dp)
-            ) {
-                // 버튼을 스피너로 갈아끼우면 높이가 달라져 화면이 들썩인다 → 내용만 교체
-                if (busy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("이미지 저장", style = MaterialTheme.typography.labelLarge)
+                onShare = {
+                    capture { viewModel.handleIntent(ExtractPersonalContract.Intent.Share(it)) }
                 }
-            }
+            )
         }
     }
 }
