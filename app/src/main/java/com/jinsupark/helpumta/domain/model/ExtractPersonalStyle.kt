@@ -10,10 +10,7 @@ enum class ExtractPersonalTemplate {
     }
 }
 
-/**
- * 개인 카드 스타일. 그룹 추출(ExtractStyle)과 옵션 구성이 달라 따로 둔다.
- * 아직 저장하지 않는다 — 템플릿이 확정되면 DataStore를 붙인다.
- */
+// 그룹 추출(ExtractStyle)과 옵션 구성이 달라 따로 둔다 (헤더·소감·기록 없는 멤버가 없고 사진 배경이 있다)
 data class ExtractPersonalStyle(
     val template: ExtractPersonalTemplate = ExtractPersonalTemplate.SQUARE,
     val ratio: ExtractRatio = ExtractRatio.STORY,

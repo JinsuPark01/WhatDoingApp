@@ -8,8 +8,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.jinsupark.helpumta.domain.model.ExtractColor
-import com.jinsupark.helpumta.domain.model.ExtractPalette
 import com.jinsupark.helpumta.domain.model.ExtractRatio
 import com.jinsupark.helpumta.domain.model.ExtractStyle
 import com.jinsupark.helpumta.domain.model.ExtractTemplate
@@ -40,7 +38,7 @@ class ExtractStyleDataStore @Inject constructor(
         .map { prefs ->
             val default = ExtractStyle()
             ExtractStyle(
-                // 저장값이 깨졌거나(템플릿이 삭제된 경우 등) 없으면 기본값
+                // 템플릿이 삭제되는 등 저장값이 깨졌으면 기본값
                 template = prefs[KEY_TEMPLATE]
                     ?.let { runCatching { ExtractTemplate.valueOf(it) }.getOrNull() }
                     ?: default.template,
@@ -54,7 +52,7 @@ class ExtractStyleDataStore @Inject constructor(
                 // 고른 적 있는 템플릿만 들어간다. 없으면 도메인이 대표 색으로 채운다
                 palettes = ExtractTemplate.entries.mapNotNull { template ->
                     prefs[paletteKey(template)]
-                        ?.let(::decodePalette)
+                        ?.let(ExtractPaletteCodec::decode)
                         ?.let { template to it }
                 }.toMap()
             )
@@ -71,22 +69,10 @@ class ExtractStyleDataStore @Inject constructor(
             ExtractTemplate.entries.forEach { template ->
                 val key = paletteKey(template)
                 val palette = style.palettes[template]
-                if (palette != null) prefs[key] = encodePalette(palette)
+                if (palette != null) prefs[key] = ExtractPaletteCodec.encode(palette)
                 else prefs.remove(key)
             }
         }
-    }
-
-    // "BLACK:WHITE" 형태 — 배경:글씨
-    private fun encodePalette(palette: ExtractPalette): String =
-        "${palette.background.name}$PALETTE_SEPARATOR${palette.text.name}"
-
-    private fun decodePalette(raw: String): ExtractPalette? {
-        val parts = raw.split(PALETTE_SEPARATOR)
-        if (parts.size != 2) return null
-        val background = runCatching { ExtractColor.valueOf(parts[0]) }.getOrNull() ?: return null
-        val text = runCatching { ExtractColor.valueOf(parts[1]) }.getOrNull() ?: return null
-        return ExtractPalette(background, text).takeIf { it.isValid }
     }
 
     private companion object {
@@ -97,9 +83,6 @@ class ExtractStyleDataStore @Inject constructor(
         val KEY_INCLUDE_EMPTY = booleanPreferencesKey("include_empty")
         val KEY_SHOW_LOGO = booleanPreferencesKey("show_logo")
 
-        const val PALETTE_SEPARATOR = ":"
-
-        // 템플릿마다 키 하나 — palette_STRIP, palette_GRID ...
         fun paletteKey(template: ExtractTemplate) =
             stringPreferencesKey("palette_${template.name}")
     }

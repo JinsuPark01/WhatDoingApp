@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.jinsupark.helpumta.data.util.ImageSaver
 import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
 import com.jinsupark.helpumta.domain.model.MonthActivity
+import com.jinsupark.helpumta.domain.usecase.GetExtractPersonalStyleUseCase
 import com.jinsupark.helpumta.domain.usecase.GetMonthActivityUseCase
+import com.jinsupark.helpumta.domain.usecase.SaveExtractPersonalStyleUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +22,8 @@ import javax.inject.Inject
 @HiltViewModel
 class ExtractPersonalViewModel @Inject constructor(
     private val getMonthActivityUseCase: GetMonthActivityUseCase,
+    private val getExtractPersonalStyleUseCase: GetExtractPersonalStyleUseCase,
+    private val saveExtractPersonalStyleUseCase: SaveExtractPersonalStyleUseCase,
     private val imageSaver: ImageSaver
 ) : ViewModel() {
 
@@ -32,6 +36,7 @@ class ExtractPersonalViewModel @Inject constructor(
     private val cache = mutableMapOf<Long, MonthActivity>()
 
     init {
+        observeStyle()
         load(startOfMonth(System.currentTimeMillis()))
     }
 
@@ -46,6 +51,19 @@ class ExtractPersonalViewModel @Inject constructor(
             is ExtractPersonalContract.Intent.SelectPhoto -> selectPhoto(intent.url)
             is ExtractPersonalContract.Intent.Save -> save(intent.bitmap)
         }
+    }
+
+    // 저장소가 단일 진실 소스 — 바꾸면 저장되고, 저장된 값이 흘러와 화면에 반영된다
+    private fun observeStyle() {
+        viewModelScope.launch {
+            getExtractPersonalStyleUseCase().collect { style ->
+                _uiState.update { it.copy(style = style) }
+            }
+        }
+    }
+
+    private fun updateStyle(style: ExtractPersonalStyle) {
+        viewModelScope.launch { saveExtractPersonalStyleUseCase(style) }
     }
 
     private fun load(month: Long) {
@@ -95,10 +113,6 @@ class ExtractPersonalViewModel @Inject constructor(
                 }
             )
         }
-    }
-
-    private fun updateStyle(style: ExtractPersonalStyle) {
-        _uiState.update { it.copy(style = style) }
     }
 
     private fun selectPhoto(url: String) {
