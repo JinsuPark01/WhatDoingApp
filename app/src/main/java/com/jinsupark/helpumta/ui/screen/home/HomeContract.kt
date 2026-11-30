@@ -3,6 +3,7 @@ package com.jinsupark.helpumta.ui.screen.home
 import com.jinsupark.helpumta.domain.model.GroupToday
 import com.jinsupark.helpumta.domain.model.HomeLayout
 import com.jinsupark.helpumta.domain.model.MonthActivity
+import com.jinsupark.helpumta.domain.model.TodayPlan
 
 object HomeContract {
 
@@ -11,6 +12,8 @@ object HomeContract {
         val groups: List<GroupToday> = emptyList(),
         val homeLayout: HomeLayout = HomeLayout.GRID,
         val monthActivity: MonthActivity? = null,   // null이면 잔디를 숨긴다 (로드 전·실패)
+        val todayPlan: TodayPlan? = null,           // null = 계획 없음
+        val isPlanLoaded: Boolean = false,          // 로드 전에 '계획 짜기'가 잠깐 보였다 바뀌지 않게
         val errorMessage: String? = null
     )
 
@@ -18,11 +21,13 @@ object HomeContract {
         data object LoadGroups : Intent
         data class NavigateToGroup(val groupId: String) : Intent
         data object NavigateToCreateGroup : Intent
+        data class TogglePlanItem(val itemId: String) : Intent
     }
 
     sealed interface SideEffect {
         data class NavigateToGroup(val groupId: String) : SideEffect
         data object NavigateToCreateGroup : SideEffect
         data object RequestNotificationPermission : SideEffect
+        data class ShowToast(val message: String) : SideEffect
     }
 }

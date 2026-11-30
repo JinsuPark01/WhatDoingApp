@@ -30,8 +30,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.domain.model.Group
 import com.jinsupark.helpumta.domain.model.WorkoutRecord
-import com.jinsupark.helpumta.ui.screen.group.components.AppMenu
-import com.jinsupark.helpumta.ui.screen.group.components.AppMenuItem
+import com.jinsupark.helpumta.ui.components.AppMenu
+import com.jinsupark.helpumta.ui.components.AppMenuItem
 import com.jinsupark.helpumta.ui.screen.group.components.DayProgress
 import com.jinsupark.helpumta.ui.screen.group.components.RecordCalendarDialog
 import com.jinsupark.helpumta.ui.screen.group.components.RecordCard

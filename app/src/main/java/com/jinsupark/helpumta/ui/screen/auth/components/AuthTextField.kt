@@ -24,7 +24,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 /**
  * 인증 화면 전용 입력 칸.
  *
- * 앱 내부 폼은 [com.jinsupark.helpumta.ui.component.FormField]를 쓴다.
+ * 앱 내부 폼은 [com.jinsupark.helpumta.ui.components.FormField]를 쓴다.
  * 두 종류로 나눈 건 실수가 아니라 규칙이다 — 인증은 앱 진입 전 관문이고
  * 입력 검증 피드백이 중요해 outlined의 테두리 색 변화를 그대로 활용한다.
  * 어느 한쪽을 고쳐도 다른 쪽은 따라가지 않는다.

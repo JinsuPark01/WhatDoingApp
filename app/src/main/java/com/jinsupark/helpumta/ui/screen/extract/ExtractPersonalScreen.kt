@@ -19,7 +19,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -34,7 +33,7 @@ import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
 import com.jinsupark.helpumta.domain.model.ExtractPersonalTemplate
 import com.jinsupark.helpumta.domain.model.ExtractRatio
 import com.jinsupark.helpumta.domain.model.ExtractTemplate
-import com.jinsupark.helpumta.ui.component.PillChip
+import com.jinsupark.helpumta.ui.components.PillChip
 import com.jinsupark.helpumta.ui.screen.extract.components.CardActionButtons
 import com.jinsupark.helpumta.ui.screen.extract.components.ControlRow
 import com.jinsupark.helpumta.ui.screen.extract.components.ExtractPersonalPreview

@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.jinsupark.helpumta.domain.usecase.GetGroupsWithTodayUseCase
 import com.jinsupark.helpumta.domain.usecase.GetHomeLayoutUseCase
 import com.jinsupark.helpumta.domain.usecase.GetMonthActivityUseCase
+import com.jinsupark.helpumta.domain.usecase.GetTodayPlanUseCase
 import com.jinsupark.helpumta.domain.usecase.RegisterFcmTokenUseCase
+import com.jinsupark.helpumta.domain.usecase.SetPlanItemCheckedUseCase
 import com.jinsupark.helpumta.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -21,6 +23,8 @@ class HomeViewModel @Inject constructor(
     private val getGroupsWithTodayUseCase: GetGroupsWithTodayUseCase,
     private val getHomeLayoutUseCase: GetHomeLayoutUseCase,
     private val getMonthActivityUseCase: GetMonthActivityUseCase,
+    private val getTodayPlanUseCase: GetTodayPlanUseCase,
+    private val setPlanItemCheckedUseCase: SetPlanItemCheckedUseCase,
     private val registerFcmTokenUseCase: RegisterFcmTokenUseCase,
     private val widgetUpdater: WidgetUpdater
 ) : ViewModel() {
@@ -48,9 +52,11 @@ class HomeViewModel @Inject constructor(
             HomeContract.Intent.LoadGroups -> {
                 loadGroups()
                 loadMonthActivity()
+                loadTodayPlan()
             }
             is HomeContract.Intent.NavigateToGroup -> navigateToGroup(intent.groupId)
             HomeContract.Intent.NavigateToCreateGroup -> navigateToCreateGroup()
+            is HomeContract.Intent.TogglePlanItem -> togglePlanItem(intent.itemId)
         }
     }
 
@@ -114,6 +120,41 @@ class HomeViewModel @Inject constructor(
             getMonthActivityUseCase(System.currentTimeMillis()).onSuccess { activity ->
                 _uiState.update { it.copy(monthActivity = activity) }
             }
+        }
+    }
+
+    // 실패하면 이전 값을 유지한다 — 처음부터 실패면 섹션이 아예 안 보인다
+    private fun loadTodayPlan() {
+        viewModelScope.launch {
+            getTodayPlanUseCase().onSuccess { plan ->
+                _uiState.update { it.copy(todayPlan = plan, isPlanLoaded = true) }
+            }
+        }
+    }
+
+    /** 체크는 화면에 먼저 반영하고 저장한다. 실패하면 그 항목만 되돌린다 */
+    private fun togglePlanItem(itemId: String) {
+        val plan = _uiState.value.todayPlan ?: return
+        val nowChecked = itemId !in plan.checked
+
+        applyCheck(itemId, nowChecked)
+
+        viewModelScope.launch {
+            setPlanItemCheckedUseCase(plan.dateKey, itemId, nowChecked).onFailure {
+                applyCheck(itemId, !nowChecked)
+                _sideEffect.emit(HomeContract.SideEffect.ShowToast("체크를 저장하지 못했어요"))
+            }
+        }
+    }
+
+    private fun applyCheck(itemId: String, checked: Boolean) {
+        _uiState.update { state ->
+            val plan = state.todayPlan ?: return@update state
+            state.copy(
+                todayPlan = plan.copy(
+                    checked = if (checked) plan.checked + itemId else plan.checked - itemId
+                )
+            )
         }
     }
 

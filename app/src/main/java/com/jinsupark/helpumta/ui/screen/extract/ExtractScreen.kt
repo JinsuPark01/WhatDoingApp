@@ -24,7 +24,7 @@ import com.jinsupark.helpumta.domain.model.ExtractRatio
 import com.jinsupark.helpumta.domain.model.ExtractSlot
 import com.jinsupark.helpumta.domain.model.ExtractStyle
 import com.jinsupark.helpumta.domain.model.ExtractTemplate
-import com.jinsupark.helpumta.ui.component.PillChip
+import com.jinsupark.helpumta.ui.components.PillChip
 import com.jinsupark.helpumta.ui.screen.extract.components.CardActionButtons
 import com.jinsupark.helpumta.ui.screen.extract.components.ControlRow
 import com.jinsupark.helpumta.ui.screen.extract.components.ExtractPreview

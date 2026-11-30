@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.jinsupark.helpumta.domain.model.Reaction
 import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.ui.components.AppMenu
+import com.jinsupark.helpumta.ui.components.AppMenuItem
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
 import java.text.SimpleDateFormat
 import java.util.Date

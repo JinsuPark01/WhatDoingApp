@@ -27,31 +27,52 @@ service cloud.firestore {
       match /private/{docId} {
         allow read, write: if isSelf();
       }
+
+      // 플래너 — 본인만. 배열 안 항목은 규칙으로 훑을 수 없어(반복문 없음) 모양과 크기만 막고
+      // 값 정리는 SaveWeeklyPlanUseCase가 한다
+      match /plans/{planId} {
+        allow read, delete: if isSelf();
+        allow create, update: if isSelf()
+                              && request.resource.data.keys().hasOnly(['days', 'updatedAt'])
+                              && request.resource.data.days is list
+                              && request.resource.data.days.size() <= 7
+                              && request.resource.data.updatedAt is int;
+      }
+
+      // 날짜별 체크 기록 — 문서 id = "yyyy-MM-dd"
+      match /planLogs/{dateKey} {
+        allow read, delete: if isSelf();
+        allow create, update: if isSelf()
+                              && request.resource.data.keys().hasOnly(['checked', 'updatedAt'])
+                              && request.resource.data.checked is list
+                              && request.resource.data.checked.size() <= 30
+                              && request.resource.data.updatedAt is int;
+      }
     }
 
     // groups
     match /groups/{groupId} {
 
-            // 가입/탈퇴 — 본인 추가/제거만
-            function isMembershipChange() {
-              let keys = request.resource.data.diff(resource.data).affectedKeys();
-              let beforeGoals = resource.data.get('goals', {});
-              let afterGoals = request.resource.data.get('goals', {});
-              return (
-                       // 가입: members만, 본인만 추가 + 정원 이내
-                       keys.hasOnly(['members'])
-                       && request.resource.data.members == resource.data.members.concat([request.auth.uid])
-                       && request.resource.data.members.size() <= 4
-                     )
-                     ||
-                     (
-                       // 탈퇴: 본인만 제거 + 내 목표 키 삭제만 같이 허용
-                       keys.hasOnly(['members', 'goals'])
-                       && request.resource.data.members == resource.data.members.removeAll([request.auth.uid])
-                       && afterGoals.diff(beforeGoals).affectedKeys().hasOnly([request.auth.uid])
-                       && !(request.auth.uid in afterGoals)
-                     );
-            }
+      // 가입/탈퇴 — 본인 추가/제거만
+      function isMembershipChange() {
+        let keys = request.resource.data.diff(resource.data).affectedKeys();
+        let beforeGoals = resource.data.get('goals', {});
+        let afterGoals = request.resource.data.get('goals', {});
+        return (
+                 // 가입: members만, 본인만 추가 + 정원 이내
+                 keys.hasOnly(['members'])
+                 && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+                 && request.resource.data.members.size() <= 4
+               )
+               ||
+               (
+                 // 탈퇴: 본인만 제거 + 내 목표 키 삭제만 같이 허용
+                 keys.hasOnly(['members', 'goals'])
+                 && request.resource.data.members == resource.data.members.removeAll([request.auth.uid])
+                 && afterGoals.diff(beforeGoals).affectedKeys().hasOnly([request.auth.uid])
+                 && !(request.auth.uid in afterGoals)
+               );
+      }
 
       // 정보 수정 — 멤버만, name/description/imageUrl만
       function isInfoEdit() {
@@ -65,7 +86,6 @@ service cloud.firestore {
       }
 
       // 주간 목표 — 멤버만, goals 맵의 내 키만, 1~7 정수만 (삭제면 값 검사 생략)
-      // 리액션 규칙과 같은 구조
       function isMyGoalChange() {
         let before = resource.data.get('goals', {});
         let after = request.resource.data.get('goals', {});
@@ -113,9 +133,7 @@ service cloud.firestore {
                get(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.members;
       }
 
-      // 본인 기록이거나 그 그룹 멤버만 읽기.
-      // 본인 검사를 먼저 — userId == 내 uid 쿼리(닉네임 일괄 변경 등)는 여기서 통과해 get()을 거치지 않는다.
-      // groupId 쿼리는 멤버 검사로 넘어가 쿼리당 읽기 +1.
+      // 본인 검사를 먼저 — userId == 내 uid 쿼리는 여기서 통과해 get()을 거치지 않는다.
       // 그룹이 삭제돼 get()이 실패해도 본인 기록은 앞에서 이미 통과한다 (탈퇴 후 정리 흐름).
       allow read: if isSignedIn()
                   && (isRecordOwner() || isMemberOfRecordGroup());

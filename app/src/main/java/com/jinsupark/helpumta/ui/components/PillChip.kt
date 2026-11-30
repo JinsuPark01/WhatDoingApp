@@ -1,4 +1,4 @@
-package com.jinsupark.helpumta.ui.component
+package com.jinsupark.helpumta.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

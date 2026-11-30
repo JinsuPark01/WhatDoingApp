@@ -1,4 +1,4 @@
-package com.jinsupark.helpumta.ui.screen.group.components
+package com.jinsupark.helpumta.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme

@@ -43,7 +43,7 @@ import com.jinsupark.helpumta.data.auth.GoogleAuthClient
 import com.jinsupark.helpumta.domain.model.AuthProvider
 import com.jinsupark.helpumta.domain.model.HomeLayout
 import com.jinsupark.helpumta.domain.model.UserPolicy
-import com.jinsupark.helpumta.ui.component.FormField
+import com.jinsupark.helpumta.ui.components.FormField
 import com.jinsupark.helpumta.ui.screen.auth.components.AuthTextField
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
 import com.jinsupark.helpumta.ui.util.openAppNotificationSettings

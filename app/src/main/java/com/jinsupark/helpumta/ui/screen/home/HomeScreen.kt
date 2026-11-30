@@ -5,6 +5,7 @@ package com.jinsupark.helpumta.ui.screen.home
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -38,9 +39,11 @@ import com.jinsupark.helpumta.domain.model.GroupPolicy
 import com.jinsupark.helpumta.domain.model.GroupToday
 import com.jinsupark.helpumta.domain.model.HomeLayout
 import com.jinsupark.helpumta.domain.model.MonthActivity
+import com.jinsupark.helpumta.domain.model.TodayPlan
 import com.jinsupark.helpumta.ui.screen.home.components.GroupCard
 import com.jinsupark.helpumta.ui.screen.home.components.GroupListCard
 import com.jinsupark.helpumta.ui.screen.home.components.MonthGrass
+import com.jinsupark.helpumta.ui.screen.home.components.TodayPlanSection
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
 import com.jinsupark.helpumta.ui.util.openAppNotificationSettings
 
@@ -50,7 +53,8 @@ fun HomeScreen(
     onNavigateToGroup: (String) -> Unit,
     onNavigateToCreateGroup: () -> Unit,
     onNavigateToMyPage: () -> Unit,
-    onNavigateToExtractPersonal: () -> Unit
+    onNavigateToExtractPersonal: () -> Unit,
+    onNavigateToPlanner: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -66,6 +70,7 @@ fun HomeScreen(
         if (!isGranted) showPermissionDeniedDialog = true
     }
 
+    // 플래너에서 고치고 돌아와도 여기서 다시 불러와 오늘의 계획이 맞춰진다
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -83,6 +88,8 @@ fun HomeScreen(
             when (effect) {
                 is HomeContract.SideEffect.NavigateToGroup -> onNavigateToGroup(effect.groupId)
                 HomeContract.SideEffect.NavigateToCreateGroup -> onNavigateToCreateGroup()
+                is HomeContract.SideEffect.ShowToast ->
+                    Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
                 HomeContract.SideEffect.RequestNotificationPermission -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         val granted = ContextCompat.checkSelfPermission(
@@ -135,7 +142,11 @@ fun HomeScreen(
             viewModel.handleIntent(HomeContract.Intent.NavigateToCreateGroup)
         },
         onMyPageClick = onNavigateToMyPage,
-        onExtractPersonalClick = onNavigateToExtractPersonal
+        onExtractPersonalClick = onNavigateToExtractPersonal,
+        onPlannerClick = onNavigateToPlanner,
+        onTogglePlanItem = { itemId ->
+            viewModel.handleIntent(HomeContract.Intent.TogglePlanItem(itemId))
+        }
     )
 }
 
@@ -145,7 +156,9 @@ private fun HomeContent(
     onGroupClick: (String) -> Unit,
     onCreateClick: () -> Unit,
     onMyPageClick: () -> Unit,
-    onExtractPersonalClick: () -> Unit
+    onExtractPersonalClick: () -> Unit,
+    onPlannerClick: () -> Unit,
+    onTogglePlanItem: (String) -> Unit
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -224,17 +237,22 @@ private fun HomeContent(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 uiState.monthActivity?.let { activity ->
-                                    item(
-                                        key = MONTH_GRASS_KEY,
-                                        span = { GridItemSpan(maxLineSpan) }
-                                    ) {
-                                        MonthGrassSection(activity = activity, onMakeCard = onExtractPersonalClick)
+                                    item(key = MONTH_GRASS_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                                        HomeSection { MonthGrass(activity = activity, onMakeCard = onExtractPersonalClick) }
                                     }
                                 }
-                                item(
-                                    key = GROUP_TITLE_KEY,
-                                    span = { GridItemSpan(maxLineSpan) }
-                                ) {
+                                if (uiState.isPlanLoaded) {
+                                    item(key = TODAY_PLAN_KEY, span = { GridItemSpan(maxLineSpan) }) {
+                                        HomeSection {
+                                            TodayPlanSection(
+                                                plan = uiState.todayPlan,
+                                                onToggle = onTogglePlanItem,
+                                                onOpenPlanner = onPlannerClick
+                                            )
+                                        }
+                                    }
+                                }
+                                item(key = GROUP_TITLE_KEY, span = { GridItemSpan(maxLineSpan) }) {
                                     SectionTitle("내 그룹")
                                 }
                                 items(
@@ -255,7 +273,18 @@ private fun HomeContent(
                             ) {
                                 uiState.monthActivity?.let { activity ->
                                     item(key = MONTH_GRASS_KEY) {
-                                        MonthGrassSection(activity = activity, onMakeCard = onExtractPersonalClick)
+                                        HomeSection { MonthGrass(activity = activity, onMakeCard = onExtractPersonalClick) }
+                                    }
+                                }
+                                if (uiState.isPlanLoaded) {
+                                    item(key = TODAY_PLAN_KEY) {
+                                        HomeSection {
+                                            TodayPlanSection(
+                                                plan = uiState.todayPlan,
+                                                onToggle = onTogglePlanItem,
+                                                onOpenPlanner = onPlannerClick
+                                            )
+                                        }
                                     }
                                 }
                                 item(key = GROUP_TITLE_KEY) {
@@ -280,16 +309,14 @@ private fun HomeContent(
 }
 
 private const val MONTH_GRASS_KEY = "month_grass"
+private const val TODAY_PLAN_KEY = "today_plan"
 private const val GROUP_TITLE_KEY = "group_title"
 
 // 섹션 사이는 구분선 대신 여백으로 — 항목 간격(10~12dp)보다 확실히 넓어야 섹션이 갈린다
 @Composable
-private fun MonthGrassSection(
-    activity: MonthActivity,
-    onMakeCard: () -> Unit
-) {
+private fun HomeSection(content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        MonthGrass(activity = activity, onMakeCard = onMakeCard)
+        content()
         Spacer(Modifier.height(32.dp))
     }
 }
@@ -420,14 +447,6 @@ private fun HomeContentPreview() {
             GroupToday(
                 group = Group(id = "2", name = "저녁 헬스 팀", memberCount = 3),
                 wroteCount = 3, didIWrite = true
-            ),
-            GroupToday(
-                group = Group(id = "3", name = "주말 등산", memberCount = 4),
-                wroteCount = 0, didIWrite = false
-            ),
-            GroupToday(
-                group = Group(id = "4", name = "헬창 모임", memberCount = 2),
-                wroteCount = 1, didIWrite = true
             )
         ),
         monthActivity = MonthActivity(
@@ -439,7 +458,9 @@ private fun HomeContentPreview() {
             lastDay = 29,
             days = setOf(2, 3, 5, 6, 9, 10, 12, 13, 16, 17, 19, 20, 24, 26, 27),
             photos = emptyList()
-        )
+        ),
+        todayPlan = null,
+        isPlanLoaded = true
     )
 
     HelpumtaTheme {
@@ -448,7 +469,9 @@ private fun HomeContentPreview() {
             onGroupClick = {},
             onCreateClick = {},
             onMyPageClick = {},
-            onExtractPersonalClick = {}
+            onExtractPersonalClick = {},
+            onPlannerClick = {},
+            onTogglePlanItem = {}
         )
     }
 }
@@ -462,7 +485,9 @@ private fun HomeContentEmptyPreview() {
             onGroupClick = {},
             onCreateClick = {},
             onMyPageClick = {},
-            onExtractPersonalClick = {}
+            onExtractPersonalClick = {},
+            onPlannerClick = {},
+            onTogglePlanItem = {}
         )
     }
 }

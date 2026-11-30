@@ -34,4 +34,6 @@ sealed class Screen(val route: String) {
     }
     // 개인 운동 카드 — 그룹과 무관해 인자가 없다 (달은 화면 안에서 이동)
     object ExtractPersonal : Screen("extract_personal")
+    // 플래너 — 개인 주간 계획
+    object Planner : Screen("planner")
 }
