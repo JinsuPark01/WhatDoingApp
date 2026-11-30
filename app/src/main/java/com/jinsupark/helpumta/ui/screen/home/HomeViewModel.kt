@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jinsupark.helpumta.domain.usecase.GetGroupsWithTodayUseCase
 import com.jinsupark.helpumta.domain.usecase.GetHomeLayoutUseCase
+import com.jinsupark.helpumta.domain.usecase.GetMonthActivityUseCase
 import com.jinsupark.helpumta.domain.usecase.RegisterFcmTokenUseCase
 import com.jinsupark.helpumta.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,6 +20,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val getGroupsWithTodayUseCase: GetGroupsWithTodayUseCase,
     private val getHomeLayoutUseCase: GetHomeLayoutUseCase,
+    private val getMonthActivityUseCase: GetMonthActivityUseCase,
     private val registerFcmTokenUseCase: RegisterFcmTokenUseCase,
     private val widgetUpdater: WidgetUpdater
 ) : ViewModel() {
@@ -43,7 +45,11 @@ class HomeViewModel @Inject constructor(
 
     fun handleIntent(intent: HomeContract.Intent) {
         when (intent) {
-            HomeContract.Intent.LoadGroups -> loadGroups()
+            HomeContract.Intent.LoadGroups -> {
+                loadGroups()
+                // 기록을 쓰고 돌아오면 잔디도 바뀌어야 해서 그룹 목록과 같은 시점에 갱신
+                loadMonthActivity()
+            }
             is HomeContract.Intent.NavigateToGroup -> navigateToGroup(intent.groupId)
             HomeContract.Intent.NavigateToCreateGroup -> navigateToCreateGroup()
         }
@@ -98,6 +104,15 @@ class HomeViewModel @Inject constructor(
                     )}
                 }
             )
+        }
+    }
+
+    // 잔디는 부가 정보 — 실패하면 기존 값을 유지하거나 숨길 뿐 에러를 띄우지 않는다
+    private fun loadMonthActivity() {
+        viewModelScope.launch {
+            getMonthActivityUseCase(System.currentTimeMillis()).onSuccess { activity ->
+                _uiState.update { it.copy(monthActivity = activity) }
+            }
         }
     }
 

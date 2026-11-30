@@ -6,9 +6,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -27,6 +25,7 @@ import com.jinsupark.helpumta.domain.model.ExtractSlot
 import com.jinsupark.helpumta.domain.model.ExtractStyle
 import com.jinsupark.helpumta.domain.model.ExtractTemplate
 import com.jinsupark.helpumta.ui.component.PillChip
+import com.jinsupark.helpumta.ui.screen.extract.components.ControlRow
 import com.jinsupark.helpumta.ui.screen.extract.components.ExtractPreview
 import com.jinsupark.helpumta.ui.screen.extract.components.PaletteSwatch
 import com.jinsupark.helpumta.ui.screen.extract.components.ReorderSheet
@@ -46,7 +45,6 @@ fun ExtractScreen(
 
     var showReorderSheet by remember { mutableStateOf(false) }
 
-    // 캡처 전 이미지 로딩 완료 추적 (순수 UI 관심사라 ViewModel 미경유)
     // 키는 순서와 무관한 '집합'으로 — 순서만 바꿨을 때 카운터가 0으로 돌아가면
     // 다시 로드되지 않는 이미지의 완료 신호를 영원히 기다리게 된다.
     // 템플릿이 바뀌면 이미지 컴포저블이 새로 만들어져 다시 로드되므로 그때는 다시 센다.
@@ -57,7 +55,7 @@ fun ExtractScreen(
     var settledImageCount by remember(slotSet, uiState.style.template) {
         mutableIntStateOf(0)
     }
-    // 타이포는 사진을 그리지 않는다 → 기다릴 이미지가 없다 (안 빼면 저장 버튼이 영원히 대기)
+    // 타이포는 사진을 그리지 않는다 → 안 빼면 저장 버튼이 영원히 대기
     val isImagesReady = uiState.style.template == ExtractTemplate.TYPO ||
             settledImageCount >= totalImageCount
 
@@ -68,7 +66,7 @@ fun ExtractScreen(
         }
     }
 
-    // 권한 런처 (Android 9 이하용)
+    // Android 9 이하용
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -91,7 +89,6 @@ fun ExtractScreen(
         }
     }
 
-    // 로딩·에러·빈 화면에선 바꿀 순서가 없다. 한 명뿐이어도 마찬가지
     val canReorder = !uiState.isLoading &&
             uiState.errorMessage == null &&
             uiState.slots.size > 1
@@ -103,13 +100,13 @@ fun ExtractScreen(
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
-                title = { Text("사진 추출", style = MaterialTheme.typography.titleLarge) },
+                title = { Text("그룹 카드", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로가기")
                     }
                 },
-                // 순서는 한 번 정하면 잘 안 건드린다 → 옵션 줄 대신 앱바로 (그 자리는 색 옵션에)
+                // 순서는 한 번 정하면 잘 안 건드린다 → 옵션 줄 대신 앱바로
                 actions = {
                     if (canReorder) {
                         TextButton(
@@ -147,7 +144,6 @@ fun ExtractScreen(
                 )
 
                 else -> Column(modifier = Modifier.fillMaxSize()) {
-                    // 미리보기는 남는 공간에 맞춰 축소된다. 저장 해상도는 영향받지 않는다.
                     ExtractPreview(
                         slots = uiState.slots,
                         style = uiState.style,
@@ -214,6 +210,7 @@ fun ExtractScreen(
     }
 }
 
+// 순서는 개인 카드와 맞춘다 — 스타일 → 비율 → 표시 → 색
 @Composable
 private fun ExtractControls(
     style: ExtractStyle,
@@ -241,17 +238,6 @@ private fun ExtractControls(
                 )
             }
         }
-        // 템플릿마다 따로 저장된다 — 고른 적 없으면 그 템플릿 대표 색이 선택돼 보인다
-        ControlRow(label = "색") {
-            ExtractPalette.ALL.forEach { palette ->
-                PaletteSwatch(
-                    palette = palette,
-                    template = style.template,
-                    selected = style.palette == palette,
-                    onClick = { onStyleChange(style.withPalette(palette)) }
-                )
-            }
-        }
         ControlRow(label = "표시") {
             PillChip(
                 text = "그룹·날짜",
@@ -276,38 +262,16 @@ private fun ExtractControls(
                 onClick = { onStyleChange(style.copy(includeEmpty = !style.includeEmpty)) }
             )
         }
-    }
-}
-
-// 라벨은 고정, 칩 줄만 가로 스크롤. 라벨 폭을 고정해 줄마다 칩 시작점을 맞춘다
-@Composable
-private fun ControlRow(
-    label: String,
-    content: @Composable RowScope.() -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(44.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        // 오른쪽 여백은 스크롤 안쪽에 둔다 — 끝까지 밀었을 때 마지막 칩이 화면 끝에 붙지 않게
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState())
-                .padding(end = 20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            content()
+        // 템플릿마다 따로 저장된다 — 고른 적 없으면 그 템플릿 대표 색이 선택돼 보인다
+        ControlRow(label = "색") {
+            ExtractPalette.ALL.forEach { palette ->
+                PaletteSwatch(
+                    palette = palette,
+                    template = style.template,
+                    selected = style.palette == palette,
+                    onClick = { onStyleChange(style.withPalette(palette)) }
+                )
+            }
         }
     }
 }

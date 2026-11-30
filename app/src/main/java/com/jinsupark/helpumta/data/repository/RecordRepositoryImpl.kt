@@ -46,6 +46,27 @@ class RecordRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getMyRecords(
+        userId: String,
+        startMillis: Long,
+        endMillis: Long
+    ): Result<List<WorkoutRecord>> {
+        return try {
+            // userId == 내 uid 조건이라 읽기 규칙의 본인 검사에서 바로 통과한다 (get() 비용 없음).
+            // 등호 + 다른 필드 범위 조건 → userId·createdAt 복합 인덱스 필요
+            val snapshot = firestore.collection("records")
+                .whereEqualTo("userId", userId)
+                .whereGreaterThanOrEqualTo("createdAt", startMillis)
+                .whereLessThan("createdAt", endMillis)
+                .get()
+                .await()
+
+            Result.success(snapshot.documents.mapNotNull { it.toWorkoutRecord() })
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     override suspend fun getMyRecordDates(
         groupId: String,
         userId: String,

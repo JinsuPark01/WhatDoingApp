@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -36,8 +37,10 @@ import com.jinsupark.helpumta.domain.model.Group
 import com.jinsupark.helpumta.domain.model.GroupPolicy
 import com.jinsupark.helpumta.domain.model.GroupToday
 import com.jinsupark.helpumta.domain.model.HomeLayout
+import com.jinsupark.helpumta.domain.model.MonthActivity
 import com.jinsupark.helpumta.ui.screen.home.components.GroupCard
 import com.jinsupark.helpumta.ui.screen.home.components.GroupListCard
+import com.jinsupark.helpumta.ui.screen.home.components.MonthGrass
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
 import com.jinsupark.helpumta.ui.util.openAppNotificationSettings
 
@@ -46,13 +49,13 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
     onNavigateToGroup: (String) -> Unit,
     onNavigateToCreateGroup: () -> Unit,
-    onNavigateToMyPage: () -> Unit
+    onNavigateToMyPage: () -> Unit,
+    onNavigateToExtractPersonal: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
 
-    // 거부 직후에만 뜨는 안내. 저장하지 않으므로 화면을 벗어나면 사라진다.
     var showPermissionDeniedDialog by remember { mutableStateOf(false) }
 
     // 안드로이드는 2번 거부하면 다이얼로그를 영구 차단한다.
@@ -63,7 +66,6 @@ fun HomeScreen(
         if (!isGranted) showPermissionDeniedDialog = true
     }
 
-    // 화면이 보일 때마다 그룹 목록 새로고침
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -82,7 +84,6 @@ fun HomeScreen(
                 is HomeContract.SideEffect.NavigateToGroup -> onNavigateToGroup(effect.groupId)
                 HomeContract.SideEffect.NavigateToCreateGroup -> onNavigateToCreateGroup()
                 HomeContract.SideEffect.RequestNotificationPermission -> {
-                    // Android 13(API 33) 미만은 런타임 권한이 없음 → 아무것도 하지 않음
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         val granted = ContextCompat.checkSelfPermission(
                             context,
@@ -133,7 +134,8 @@ fun HomeScreen(
         onCreateClick = {
             viewModel.handleIntent(HomeContract.Intent.NavigateToCreateGroup)
         },
-        onMyPageClick = onNavigateToMyPage
+        onMyPageClick = onNavigateToMyPage,
+        onExtractPersonalClick = onNavigateToExtractPersonal
     )
 }
 
@@ -142,7 +144,8 @@ private fun HomeContent(
     uiState: HomeContract.UiState,
     onGroupClick: (String) -> Unit,
     onCreateClick: () -> Unit,
-    onMyPageClick: () -> Unit
+    onMyPageClick: () -> Unit,
+    onExtractPersonalClick: () -> Unit
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -220,6 +223,20 @@ private fun HomeContent(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
+                                uiState.monthActivity?.let { activity ->
+                                    item(
+                                        key = MONTH_GRASS_KEY,
+                                        span = { GridItemSpan(maxLineSpan) }
+                                    ) {
+                                        MonthGrassSection(activity = activity, onMakeCard = onExtractPersonalClick)
+                                    }
+                                }
+                                item(
+                                    key = GROUP_TITLE_KEY,
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    SectionTitle("내 그룹")
+                                }
                                 items(
                                     items = uiState.groups,
                                     key = { it.group.id }
@@ -236,6 +253,14 @@ private fun HomeContent(
                                 contentPadding = padding,
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
+                                uiState.monthActivity?.let { activity ->
+                                    item(key = MONTH_GRASS_KEY) {
+                                        MonthGrassSection(activity = activity, onMakeCard = onExtractPersonalClick)
+                                    }
+                                }
+                                item(key = GROUP_TITLE_KEY) {
+                                    SectionTitle("내 그룹")
+                                }
                                 items(
                                     items = uiState.groups,
                                     key = { it.group.id }
@@ -252,6 +277,30 @@ private fun HomeContent(
             }
         }
     }
+}
+
+private const val MONTH_GRASS_KEY = "month_grass"
+private const val GROUP_TITLE_KEY = "group_title"
+
+// 섹션 사이는 구분선 대신 여백으로 — 항목 간격(10~12dp)보다 확실히 넓어야 섹션이 갈린다
+@Composable
+private fun MonthGrassSection(
+    activity: MonthActivity,
+    onMakeCard: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        MonthGrass(activity = activity, onMakeCard = onMakeCard)
+        Spacer(Modifier.height(32.dp))
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface
+    )
 }
 
 @Composable
@@ -380,6 +429,16 @@ private fun HomeContentPreview() {
                 group = Group(id = "4", name = "헬창 모임", memberCount = 2),
                 wroteCount = 1, didIWrite = true
             )
+        ),
+        monthActivity = MonthActivity(
+            monthStart = 0L,
+            year = 2026,
+            month = 11,
+            daysInMonth = 30,
+            firstDayOffset = 6,
+            lastDay = 29,
+            days = setOf(2, 3, 5, 6, 9, 10, 12, 13, 16, 17, 19, 20, 24, 26, 27),
+            photos = emptyList()
         )
     )
 
@@ -388,7 +447,8 @@ private fun HomeContentPreview() {
             uiState = dummyState,
             onGroupClick = {},
             onCreateClick = {},
-            onMyPageClick = {}
+            onMyPageClick = {},
+            onExtractPersonalClick = {}
         )
     }
 }
@@ -401,7 +461,8 @@ private fun HomeContentEmptyPreview() {
             uiState = HomeContract.UiState(),
             onGroupClick = {},
             onCreateClick = {},
-            onMyPageClick = {}
+            onMyPageClick = {},
+            onExtractPersonalClick = {}
         )
     }
 }

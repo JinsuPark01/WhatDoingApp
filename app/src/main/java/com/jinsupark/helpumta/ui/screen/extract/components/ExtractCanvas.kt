@@ -306,7 +306,7 @@ private fun CanvasHeader(
 // 밑줄이 '이미지 맨 아래 5px'에 정확히 걸리고, 오른쪽 끝 열도 두께가 그대로인 지점에서 잘랐다.
 // ─────────────────────────────────────────────
 
-private const val LOGO_ASPECT = 270f / 173f
+internal const val LOGO_ASPECT = 270f / 173f
 private const val LOGO_UNDERLINE_RATIO = 5f / 173f
 
 @Composable
@@ -330,7 +330,7 @@ private fun LogoMark(
  * 어느 쪽이든 선이 캔버스 오른쪽 끝에 닿아 "밖으로 나가는" 모양이 된다.
  */
 @Composable
-private fun LogoWithUnderline(
+internal fun LogoWithUnderline(
     height: Dp,
     color: Color,
     modifier: Modifier = Modifier

@@ -10,6 +10,13 @@ interface RecordRepository {
         endMillis: Long
     ): Result<List<WorkoutRecord>>
 
+    // 그룹 상관없이 내 기록 — 개인 잔디·카드용
+    suspend fun getMyRecords(
+        userId: String,
+        startMillis: Long,
+        endMillis: Long
+    ): Result<List<WorkoutRecord>>
+
     // 캘린더 표시용 — 특정 기간에 내가 기록한 createdAt 목록
     suspend fun getMyRecordDates(
         groupId: String,

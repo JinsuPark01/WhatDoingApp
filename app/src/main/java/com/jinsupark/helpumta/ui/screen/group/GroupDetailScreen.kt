@@ -164,7 +164,7 @@ private fun GroupDetailContent(
                             onDismissRequest = { menuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("사진 추출") },
+                                text = { Text("그룹 카드") },
                                 onClick = {
                                     menuExpanded = false
                                     onExtract()

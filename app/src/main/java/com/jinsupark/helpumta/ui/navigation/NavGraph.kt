@@ -12,6 +12,7 @@ import androidx.navigation.navDeepLink
 import com.jinsupark.helpumta.data.auth.GoogleAuthClient
 import com.jinsupark.helpumta.ui.screen.auth.LoginScreen
 import com.jinsupark.helpumta.ui.screen.auth.SignUpScreen
+import com.jinsupark.helpumta.ui.screen.extract.ExtractPersonalScreen
 import com.jinsupark.helpumta.ui.screen.extract.ExtractScreen
 import com.jinsupark.helpumta.ui.screen.group.GroupCreateScreen
 import com.jinsupark.helpumta.ui.screen.group.GroupDetailScreen
@@ -63,6 +64,9 @@ fun NavGraph(
                 },
                 onNavigateToMyPage = {
                     navController.navigate(Screen.MyPage.route)
+                },
+                onNavigateToExtractPersonal = {
+                    navController.navigate(Screen.ExtractPersonal.route)
                 }
             )
         }
@@ -211,6 +215,11 @@ fun NavGraph(
             ExtractScreen(
                 groupId = groupId,
                 dateMillis = dateMillis,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.ExtractPersonal.route) {
+            ExtractPersonalScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
