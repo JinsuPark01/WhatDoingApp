@@ -13,11 +13,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +30,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.domain.model.Group
 import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.ui.screen.group.components.AppMenu
+import com.jinsupark.helpumta.ui.screen.group.components.AppMenuItem
 import com.jinsupark.helpumta.ui.screen.group.components.DayProgress
 import com.jinsupark.helpumta.ui.screen.group.components.RecordCalendarDialog
 import com.jinsupark.helpumta.ui.screen.group.components.RecordCard
@@ -159,54 +158,26 @@ private fun GroupDetailContent(
                         IconButton(onClick = { menuExpanded = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = "메뉴")
                         }
-                        DropdownMenu(
+                        AppMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("그룹 카드") },
-                                onClick = {
-                                    menuExpanded = false
-                                    onExtract()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Image, contentDescription = null)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("초대 링크 복사") },
-                                onClick = {
-                                    menuExpanded = false
-                                    onCopyInviteCode()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Share, contentDescription = null)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("그룹 정보 수정") },
-                                onClick = {
-                                    menuExpanded = false
-                                    onEditGroup()
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Edit, contentDescription = null)
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("그룹 나가기", color = MaterialTheme.colorScheme.error) },
-                                onClick = {
-                                    menuExpanded = false
-                                    showLeaveDialog = true
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.Logout,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            )
+                            AppMenuItem("그룹 카드") {
+                                menuExpanded = false
+                                onExtract()
+                            }
+                            AppMenuItem("초대 링크 복사") {
+                                menuExpanded = false
+                                onCopyInviteCode()
+                            }
+                            AppMenuItem("그룹 정보 수정") {
+                                menuExpanded = false
+                                onEditGroup()
+                            }
+                            AppMenuItem("그룹 나가기", destructive = true) {
+                                menuExpanded = false
+                                showLeaveDialog = true
+                            }
                         }
                     }
                 }

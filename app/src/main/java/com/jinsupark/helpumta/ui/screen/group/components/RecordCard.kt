@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -258,29 +256,21 @@ private fun RecordMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        DropdownMenu(
+        AppMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
             if (canEdit) {
-                DropdownMenuItem(
-                    text = { Text("수정") },
-                    onClick = {
-                        expanded = false
-                        onEditClick()
-                    }
-                )
+                AppMenuItem("수정") {
+                    expanded = false
+                    onEditClick()
+                }
             }
             if (canDelete) {
-                DropdownMenuItem(
-                    text = {
-                        Text("삭제", color = MaterialTheme.colorScheme.error)
-                    },
-                    onClick = {
-                        expanded = false
-                        onDeleteClick()
-                    }
-                )
+                AppMenuItem("삭제", destructive = true) {
+                    expanded = false
+                    onDeleteClick()
+                }
             }
         }
     }
