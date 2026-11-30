@@ -47,7 +47,6 @@ class HomeViewModel @Inject constructor(
         when (intent) {
             HomeContract.Intent.LoadGroups -> {
                 loadGroups()
-                // 기록을 쓰고 돌아오면 잔디도 바뀌어야 해서 그룹 목록과 같은 시점에 갱신
                 loadMonthActivity()
             }
             is HomeContract.Intent.NavigateToGroup -> navigateToGroup(intent.groupId)
@@ -57,10 +56,8 @@ class HomeViewModel @Inject constructor(
 
     // 홈은 로그인/회원가입/자동로그인 모든 경로가 거치는 지점 →
     // FCM 토큰 등록을 여기 한 곳에서 처리한다.
-    // 사용자 동작이 아니므로 Intent로 만들지 않고 init에서 직접 호출.
     private fun registerFcmToken() {
         viewModelScope.launch {
-            // 실패해도 사용자에게 알리지 않음 (알림 수신 여부는 사용자가 한 행동이 아님)
             registerFcmTokenUseCase()
         }
     }
@@ -73,7 +70,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // DataStore가 Flow를 주므로 설정이 바뀌면 홈이 자동 반영됨
     private fun observeHomeLayout() {
         viewModelScope.launch {
             getHomeLayoutUseCase().collect { layout ->
@@ -86,28 +82,33 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            val result = getGroupsWithTodayUseCase()
-
-            result.fold(
+            getGroupsWithTodayUseCase().fold(
                 onSuccess = { groups ->
+                    // 이전 실패의 에러 문구가 성공 뒤에도 남아 목록을 가리던 버그
                     _uiState.update { it.copy(
                         isLoading = false,
-                        groups = groups
+                        groups = groups,
+                        errorMessage = null
                     )}
                     // 그룹이 생긴 뒤에야 리마인더가 의미를 가짐 → 이 시점에 권한 요청
                     maybeRequestNotificationPermission(hasGroup = groups.isNotEmpty())
                 },
                 onFailure = { e ->
-                    _uiState.update { it.copy(
-                        isLoading = false,
-                        errorMessage = e.message ?: "그룹을 불러올 수 없습니다"
-                    )}
+                    // ON_RESUME마다 다시 부르므로, 잠깐의 네트워크 실패로 멀쩡한 목록을 에러로 덮지 않는다
+                    _uiState.update { state ->
+                        state.copy(
+                            isLoading = false,
+                            errorMessage = if (state.groups.isEmpty()) {
+                                e.message ?: "그룹을 불러올 수 없습니다"
+                            } else null
+                        )
+                    }
                 }
             )
         }
     }
 
-    // 잔디는 부가 정보 — 실패하면 기존 값을 유지하거나 숨길 뿐 에러를 띄우지 않는다
+    // 실패하면 잔디만 숨긴다 — 부가 정보라 에러를 띄우지 않는다
     private fun loadMonthActivity() {
         viewModelScope.launch {
             getMonthActivityUseCase(System.currentTimeMillis()).onSuccess { activity ->
