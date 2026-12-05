@@ -2,8 +2,8 @@ package com.jinsupark.helpumta.ui.screen.plan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jinsupark.helpumta.domain.model.PlanBlock
 import com.jinsupark.helpumta.domain.model.PlanDay
-import com.jinsupark.helpumta.domain.model.PlanItem
 import com.jinsupark.helpumta.domain.model.PlanPolicy
 import com.jinsupark.helpumta.domain.model.WeeklyPlan
 import com.jinsupark.helpumta.domain.usecase.GetWeeklyPlanUseCase
@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -44,10 +45,25 @@ class PlannerViewModel @Inject constructor(
             PlannerContract.Intent.Load -> load()
             is PlannerContract.Intent.SelectWeekday ->
                 _uiState.update { it.copy(selectedWeekday = intent.weekday) }
-            is PlannerContract.Intent.SetDayTitle -> editSelectedDay { it.copy(title = intent.title) }
-            is PlannerContract.Intent.SaveItem -> saveItem(intent.item)
-            is PlannerContract.Intent.DeleteItem ->
-                editSelectedDay { day -> day.copy(items = day.items.filterNot { it.id == intent.itemId }) }
+            is PlannerContract.Intent.AddBlock -> editSelectedDay { day ->
+                if (day.blocks.size >= PlanPolicy.MAX_BLOCKS_PER_DAY) day
+                else day.copy(blocks = day.blocks + PlanBlock(id = UUID.randomUUID().toString(), title = intent.title))
+            }
+            is PlannerContract.Intent.RenameBlock ->
+                editBlock(intent.blockId) { it.copy(title = intent.title) }
+            is PlannerContract.Intent.DeleteBlock -> editSelectedDay { day ->
+                day.copy(blocks = day.blocks.filterNot { it.id == intent.blockId })
+            }
+            is PlannerContract.Intent.SaveItem -> editBlock(intent.blockId) { block ->
+                val exists = block.items.any { it.id == intent.item.id }
+                block.copy(
+                    items = if (exists) block.items.map { if (it.id == intent.item.id) intent.item else it }
+                    else (block.items + intent.item).take(PlanPolicy.MAX_ITEMS_PER_BLOCK)
+                )
+            }
+            is PlannerContract.Intent.DeleteItem -> editBlock(intent.blockId) { block ->
+                block.copy(items = block.items.filterNot { it.id == intent.itemId })
+            }
         }
     }
 
@@ -70,13 +86,9 @@ class PlannerViewModel @Inject constructor(
         }
     }
 
-    private fun saveItem(item: PlanItem) {
+    private fun editBlock(blockId: String, transform: (PlanBlock) -> PlanBlock) {
         editSelectedDay { day ->
-            val exists = day.items.any { it.id == item.id }
-            day.copy(
-                items = if (exists) day.items.map { if (it.id == item.id) item else it }
-                else (day.items + item).take(PlanPolicy.MAX_ITEMS_PER_DAY)
-            )
+            day.copy(blocks = day.blocks.map { if (it.id == blockId) transform(it) else it })
         }
     }
 

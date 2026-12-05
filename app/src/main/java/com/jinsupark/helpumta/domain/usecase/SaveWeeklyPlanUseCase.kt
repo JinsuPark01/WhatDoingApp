@@ -1,5 +1,6 @@
 package com.jinsupark.helpumta.domain.usecase
 
+import com.jinsupark.helpumta.domain.model.PlanBlock
 import com.jinsupark.helpumta.domain.model.PlanItem
 import com.jinsupark.helpumta.domain.model.PlanPolicy
 import com.jinsupark.helpumta.domain.model.WeeklyPlan
@@ -25,16 +26,24 @@ class SaveWeeklyPlanUseCase @Inject constructor(
                 .distinctBy { it.weekday }
                 .map { day ->
                     day.copy(
-                        title = day.title.trim().take(PlanPolicy.MAX_TITLE_LENGTH),
-                        items = day.items.mapNotNull { it.sanitized() }.take(PlanPolicy.MAX_ITEMS_PER_DAY)
+                        blocks = day.blocks
+                            .distinctBy { it.id }
+                            .map { it.sanitized() }
+                            .filter { it.title.isNotBlank() || it.items.isNotEmpty() }
+                            .take(PlanPolicy.MAX_BLOCKS_PER_DAY)
                     )
                 }
-                .filter { it.title.isNotBlank() || it.items.isNotEmpty() }
+                .filter { it.blocks.isNotEmpty() }
                 .sortedBy { it.weekday }
         )
 
         return planRepository.savePlan(userId, sanitized).map { sanitized }
     }
+
+    private fun PlanBlock.sanitized(): PlanBlock = copy(
+        title = title.trim().take(PlanPolicy.MAX_TITLE_LENGTH),
+        items = items.mapNotNull { it.sanitized() }.take(PlanPolicy.MAX_ITEMS_PER_BLOCK)
+    )
 
     private fun PlanItem.sanitized(): PlanItem? {
         val trimmedName = name.trim().take(PlanPolicy.MAX_NAME_LENGTH)

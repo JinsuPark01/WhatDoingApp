@@ -77,23 +77,22 @@ private fun DayBlock(day: PlanDay) {
             .fillMaxWidth()
             .padding(top = 24.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = WEEKDAY_FULL[day.weekday],
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (day.title.isNotBlank()) {
-                Spacer(Modifier.width(8.dp))
+        Text(
+            text = WEEKDAY_FULL[day.weekday],
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        day.blocks.forEach { block ->
+            if (block.title.isNotBlank()) {
                 Text(
-                    text = day.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    text = block.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
                 )
             }
+            block.items.forEach { item -> PreviewItemRow(item) }
         }
-        Spacer(Modifier.height(4.dp))
-        day.items.forEach { item -> PreviewItemRow(item) }
     }
 }
 

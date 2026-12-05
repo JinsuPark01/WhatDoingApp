@@ -16,9 +16,11 @@ object PlannerContract {
     sealed interface Intent {
         data object Load : Intent
         data class SelectWeekday(val weekday: Int) : Intent
-        data class SetDayTitle(val title: String) : Intent
-        data class SaveItem(val item: PlanItem) : Intent      // id가 같으면 수정, 없으면 추가
-        data class DeleteItem(val itemId: String) : Intent
+        data class AddBlock(val title: String) : Intent
+        data class RenameBlock(val blockId: String, val title: String) : Intent
+        data class DeleteBlock(val blockId: String) : Intent
+        data class SaveItem(val blockId: String, val item: PlanItem) : Intent   // id가 같으면 수정, 없으면 추가
+        data class DeleteItem(val blockId: String, val itemId: String) : Intent
     }
 
     sealed interface SideEffect {

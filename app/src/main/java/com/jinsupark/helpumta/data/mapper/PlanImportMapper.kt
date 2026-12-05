@@ -1,6 +1,7 @@
 package com.jinsupark.helpumta.data.mapper
 
 import com.jinsupark.helpumta.domain.model.ImportedPlan
+import com.jinsupark.helpumta.domain.model.PlanBlock
 import com.jinsupark.helpumta.domain.model.PlanDay
 import com.jinsupark.helpumta.domain.model.PlanImportException
 import com.jinsupark.helpumta.domain.model.PlanImportException.Reason
@@ -27,12 +28,25 @@ fun Any?.toImportedPlan(): ImportedPlan {
 
 private fun Map<*, *>.toImportedDay(): PlanDay? {
     val weekday = (this["weekday"] as? Number)?.toInt()?.takeIf { it in 0..6 } ?: return null
-    val items = (this["items"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.toImportedItem() }
-    if (items.isEmpty()) return null
-    return PlanDay(weekday = weekday, title = this["title"] as? String ?: "", items = items)
+    val blocks = (this["blocks"] as? List<*>)
+        ?.mapNotNull { (it as? Map<*, *>)?.toImportedBlock() }
+    // 서버가 블록 이전 형식(요일마다 title + items)으로 주면 요일 자체를 블록 하나로 읽는다
+        ?: listOfNotNull(toImportedBlock())
+    if (blocks.isEmpty()) return null
+    return PlanDay(weekday = weekday, blocks = blocks)
 }
 
 // 서버는 id를 모른다 — 체크 기록이 가리킬 id를 여기서 새로 만든다
+private fun Map<*, *>.toImportedBlock(): PlanBlock? {
+    val items = (this["items"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.toImportedItem() }
+    if (items.isEmpty()) return null
+    return PlanBlock(
+        id = UUID.randomUUID().toString(),
+        title = this["title"] as? String ?: "",
+        items = items
+    )
+}
+
 private fun Map<*, *>.toImportedItem(): PlanItem? {
     val name = (this["name"] as? String)?.takeIf { it.isNotBlank() } ?: return null
     return PlanItem(

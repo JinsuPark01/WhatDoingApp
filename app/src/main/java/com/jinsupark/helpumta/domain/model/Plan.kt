@@ -18,11 +18,22 @@ data class PlanItem(
     val note: String = ""
 )
 
-data class PlanDay(
-    val weekday: Int,            // 월=0 ... 일=6
-    val title: String = "",      // "하체", "러닝" — 나중에 기록 자동 채움의 운동 종류가 된다
+/**
+ * 하루에 운동을 여러 번 할 수 있다 (아침 헬스, 저녁 러닝).
+ * 그룹마다 기록을 따로 남기는 사람이 있어서, 기록 하나에 대응하는 단위를 블록으로 둔다.
+ */
+data class PlanBlock(
+    val id: String,
+    val title: String = "",      // "헬스", "러닝" — 기록 작성 시 운동 종류로 채워진다
     val items: List<PlanItem> = emptyList()
 )
+
+data class PlanDay(
+    val weekday: Int,            // 월=0 ... 일=6
+    val blocks: List<PlanBlock> = emptyList()
+) {
+    val items: List<PlanItem> get() = blocks.flatMap { it.items }
+}
 
 data class WeeklyPlan(val days: List<PlanDay> = emptyList()) {
 
@@ -40,15 +51,18 @@ data class TodayPlan(
     val day: PlanDay?,           // null이면 오늘은 계획에 없는 날(쉬는 날)
     val checked: Set<String>
 ) {
-    val items: List<PlanItem> get() = day?.items.orEmpty()
-    val isRestDay: Boolean get() = items.isEmpty()
+    val blocks: List<PlanBlock> get() = day?.blocks.orEmpty()
+    val items: List<PlanItem> get() = blocks.flatMap { it.items }
+    // 항목 없이 이름만 있는 블록("러닝")도 계획으로 본다
+    val isRestDay: Boolean get() = blocks.isEmpty()
     val doneCount: Int get() = items.count { it.id in checked }
     val totalCount: Int get() = items.size
 }
 
 // 서버 함수(structurePlan.ts)에도 같은 값이 있다
 object PlanPolicy {
-    const val MAX_ITEMS_PER_DAY = 15
+    const val MAX_BLOCKS_PER_DAY = 3
+    const val MAX_ITEMS_PER_BLOCK = 15
     const val MAX_NAME_LENGTH = 30
     const val MAX_TITLE_LENGTH = 15
     const val MAX_NOTE_LENGTH = 100

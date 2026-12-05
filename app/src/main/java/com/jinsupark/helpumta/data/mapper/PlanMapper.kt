@@ -1,6 +1,7 @@
 package com.jinsupark.helpumta.data.mapper
 
 import com.google.firebase.firestore.DocumentSnapshot
+import com.jinsupark.helpumta.domain.model.PlanBlock
 import com.jinsupark.helpumta.domain.model.PlanDay
 import com.jinsupark.helpumta.domain.model.PlanItem
 import com.jinsupark.helpumta.domain.model.PlanItemKind
@@ -20,8 +21,13 @@ fun WeeklyPlan.toFirestoreMap(): Map<String, Any> = mapOf(
     "days" to days.map { day ->
         mapOf(
             "weekday" to day.weekday,
-            "title" to day.title,
-            "items" to day.items.map { it.toMap() }
+            "blocks" to day.blocks.map { block ->
+                mapOf(
+                    "id" to block.id,
+                    "title" to block.title,
+                    "items" to block.items.map { it.toMap() }
+                )
+            }
         )
     },
     "updatedAt" to System.currentTimeMillis()
@@ -29,8 +35,25 @@ fun WeeklyPlan.toFirestoreMap(): Map<String, Any> = mapOf(
 
 private fun Map<*, *>.toPlanDay(): PlanDay? {
     val weekday = (this["weekday"] as? Number)?.toInt() ?: return null
-    return PlanDay(
-        weekday = weekday,
+    val blocks = (this["blocks"] as? List<*>)
+        ?.mapNotNull { (it as? Map<*, *>)?.toPlanBlock() }
+        ?: legacyBlocks(weekday)
+    return PlanDay(weekday = weekday, blocks = blocks)
+}
+
+// 블록 도입 전 형식(요일마다 title + items 하나)을 블록 하나로 읽는다.
+// id를 요일로 고정해야 읽을 때마다 바뀌지 않는다 — 화면 key가 흔들리지 않고, 저장하면 같은 블록으로 남는다
+private fun Map<*, *>.legacyBlocks(weekday: Int): List<PlanBlock> {
+    val title = this["title"] as? String ?: ""
+    val items = (this["items"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.toPlanItem() }
+    if (title.isBlank() && items.isEmpty()) return emptyList()
+    return listOf(PlanBlock(id = "legacy_$weekday", title = title, items = items))
+}
+
+private fun Map<*, *>.toPlanBlock(): PlanBlock? {
+    val id = this["id"] as? String ?: return null
+    return PlanBlock(
+        id = id,
         title = this["title"] as? String ?: "",
         items = (this["items"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.toPlanItem() }
     )

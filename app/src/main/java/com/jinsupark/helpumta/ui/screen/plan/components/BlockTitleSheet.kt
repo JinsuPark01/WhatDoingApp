@@ -12,22 +12,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jinsupark.helpumta.domain.model.PlanPolicy
 import com.jinsupark.helpumta.ui.components.PillChip
-import com.jinsupark.helpumta.ui.util.WEEKDAY_FULL
 import kotlinx.coroutines.launch
 
-private val TITLE_SUGGESTIONS = listOf("상체", "하체", "전신", "가슴", "등", "어깨", "러닝", "유산소")
+private val TITLE_SUGGESTIONS = listOf("헬스", "러닝", "상체", "하체", "전신", "유산소", "수영", "요가")
 
 @Composable
-fun DayTitleSheet(
-    weekday: Int,
-    current: String,
+fun BlockTitleSheet(
+    initialTitle: String,
+    isNew: Boolean,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    var title by remember { mutableStateOf(current) }
+    var title by remember { mutableStateOf(initialTitle) }
 
+    // 닫힘 애니메이션이 끝난 뒤에 콜백 — 바로 콜백하면 시트가 애니메이션 없이 사라진다
     fun closeThen(action: () -> Unit) {
         scope.launch { sheetState.hide() }.invokeOnCompletion { action() }
     }
@@ -45,13 +45,13 @@ fun DayTitleSheet(
                 .imePadding()
         ) {
             Text(
-                text = "${WEEKDAY_FULL[weekday]} 이름",
+                text = if (isNew) "운동 추가" else "운동 이름",
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "그날 무슨 운동을 하는지 한눈에 보이게",
+                text = "기록을 따로 남기는 운동끼리 나눠두면 편해요",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -61,7 +61,7 @@ fun DayTitleSheet(
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it.take(PlanPolicy.MAX_TITLE_LENGTH) },
-                placeholder = { Text("하체, 러닝, 주짓수") },
+                placeholder = { Text("헬스, 러닝, 주짓수") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -88,12 +88,13 @@ fun DayTitleSheet(
                     val trimmed = title.trim()
                     closeThen { onSave(trimmed) }
                 },
+                enabled = title.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Text("저장", style = MaterialTheme.typography.titleSmall)
+                Text(if (isNew) "추가" else "저장", style = MaterialTheme.typography.titleSmall)
             }
         }
     }

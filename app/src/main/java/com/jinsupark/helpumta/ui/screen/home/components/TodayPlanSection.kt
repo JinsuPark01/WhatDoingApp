@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.jinsupark.helpumta.domain.model.PlanBlock
 import com.jinsupark.helpumta.domain.model.PlanItem
 import com.jinsupark.helpumta.domain.model.TodayPlan
 import com.jinsupark.helpumta.ui.util.detailText
@@ -80,32 +81,51 @@ fun TodayPlanSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            else -> {
-                val allDone = plan.doneCount == plan.totalCount
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = plan.day?.title?.ifBlank { null } ?: "오늘",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "${plan.doneCount}/${plan.totalCount}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (allDone) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                plan.items.forEach { item ->
-                    PlanCheckRow(
-                        item = item,
-                        checked = item.id in plan.checked,
-                        onToggle = { onToggle(item.id) }
-                    )
-                }
+            else -> plan.blocks.forEachIndexed { index, block ->
+                if (index > 0) Spacer(Modifier.height(12.dp))
+                BlockChecklist(
+                    block = block,
+                    checked = plan.checked,
+                    onToggle = onToggle
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun BlockChecklist(
+    block: PlanBlock,
+    checked: Set<String>,
+    onToggle: (String) -> Unit
+) {
+    val done = block.items.count { it.id in checked }
+    val total = block.items.size
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = block.title.ifBlank { "운동" },
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        // 이름만 있고 항목이 없는 블록("러닝")은 셀 게 없어서 숫자를 뺀다
+        if (total > 0) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "$done/$total",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (done == total) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    if (total > 0) Spacer(Modifier.height(4.dp))
+    block.items.forEach { item ->
+        PlanCheckRow(
+            item = item,
+            checked = item.id in checked,
+            onToggle = { onToggle(item.id) }
+        )
     }
 }
 
