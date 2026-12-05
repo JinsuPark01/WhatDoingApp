@@ -14,6 +14,7 @@ object PlannerContract {
     )
 
     sealed interface Intent {
+        data object Load : Intent
         data class SelectWeekday(val weekday: Int) : Intent
         data class SetDayTitle(val title: String) : Intent
         data class SaveItem(val item: PlanItem) : Intent      // id가 같으면 수정, 없으면 추가

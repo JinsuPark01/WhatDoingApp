@@ -16,6 +16,9 @@ import { getStorage } from "firebase-admin/storage";
 
 initializeApp();
 
+// structurePlan은 Firestore를 핸들러 안에서만 가져와서, 이 import가 initializeApp보다 먼저 평가돼도 안전하다
+export { structurePlan } from "./structurePlan";
+
 const db = getFirestore();
 
 const REGION = "asia-northeast3";
@@ -64,7 +67,7 @@ async function deleteStoragePrefix(prefix: string): Promise<void> {
   }
 }
 
-/** 쿼리 결과 문서를 전부 삭제한다. BulkWriter가 500건 제한·재시도를 알아서 처리한다. */
+/** BulkWriter가 500건 제한·재시도를 알아서 처리한다. */
 async function deleteAll(snap: QuerySnapshot): Promise<void> {
   if (snap.empty) return;
   const writer = db.bulkWriter();
@@ -73,10 +76,6 @@ async function deleteAll(snap: QuerySnapshot): Promise<void> {
   });
   await writer.close();
 }
-
-// ─────────────────────────────────────────────
-// 1. 매일 21시 미작성 리마인더
-// ─────────────────────────────────────────────
 
 interface Target {
   uid: string;
@@ -102,7 +101,6 @@ export const workoutReminder = onSchedule(
   async () => {
     const todayStart = startOfTodayKst(new Date());
 
-    // ── 1. 오늘 작성된 기록 전부 (그룹 구분 없이 한 번에)
     const recordsSnap = await db
       .collection("records")
       .where("createdAt", ">=", todayStart)
@@ -117,14 +115,12 @@ export const workoutReminder = onSchedule(
       }
     });
 
-    // ── 2. 그룹 전체
     const groupsSnap = await db.collection("groups").get();
     if (groupsSnap.empty) {
       logger.info("그룹이 없어 발송하지 않음");
       return;
     }
 
-    // ── 3. 그룹 × 멤버 순회 → 미작성자 추출
     const targets: Target[] = [];
     groupsSnap.forEach((doc) => {
       const data = doc.data();
@@ -145,7 +141,6 @@ export const workoutReminder = onSchedule(
       return;
     }
 
-    // ── 4. 사용자별로 묶기
     // 발송 단위는 그룹이 아니라 사용자다.
     // 그룹마다 보내면 3개 그룹에 참여한 사람은 매일 저녁 알림 3개를 받는다.
     const byUid = new Map<string, Target[]>();
@@ -155,7 +150,6 @@ export const workoutReminder = onSchedule(
       else byUid.set(t.uid, [t]);
     }
 
-    // ── 5. 토큰 조회 — 보낼 사람 것만
     // users 전체를 읽으면 사용자 수만큼 읽기가 나간다. 대상자 토큰 문서만 getAll로 한 번에.
     const tokenByUid = new Map<string, TokenEntry>();
     const uids = [...byUid.keys()];
@@ -178,7 +172,6 @@ export const workoutReminder = onSchedule(
       }
     }
 
-    // ── 6. 메시지 조립
     // data-only 페이로드를 쓴다. 앱이 백그라운드여도 onMessageReceived가 호출되어
     // 앱이 직접 알림을 만들 수 있다.
     // 대신 Doze 모드를 깨우려면 android.priority = high 가 필요하다.
@@ -187,7 +180,7 @@ export const workoutReminder = onSchedule(
 
     for (const [uid, list] of byUid) {
       const entry = tokenByUid.get(uid);
-      if (!entry) continue; // 토큰 없음(로그아웃 상태 등) → 건너뜀
+      if (!entry) continue;
 
       const single = list.length === 1;
 
@@ -213,7 +206,6 @@ export const workoutReminder = onSchedule(
       return;
     }
 
-    // ── 7. 발송
     const deadTokenUids = new Set<string>();
     let success = 0;
     let failure = 0;
@@ -242,7 +234,6 @@ export const workoutReminder = onSchedule(
       });
     }
 
-    // ── 8. 죽은 토큰 정리
     // 읽은 뒤 사용자가 새 토큰을 등록했을 수 있다 → 문서가 그대로일 때만 지운다(lastUpdateTime 전제조건).
     // 배치는 하나만 실패해도 전부 취소되므로 개별 삭제로 돌리고, 전제조건 실패는 정상 상황으로 본다.
     let cleaned = 0;
@@ -263,13 +254,9 @@ export const workoutReminder = onSchedule(
   }
 );
 
-// ─────────────────────────────────────────────
-// 2. 계정 삭제 정리
 // 앱도 탈퇴 흐름에서 같은 정리를 하지만, 중간에 앱이 꺼지거나 네트워크가 끊기면 남는다.
 // 여기는 그 안전망. 앱이 이미 지운 건 '없는 걸 지우기'라 그냥 지나간다 (멱등).
 // Auth 삭제 트리거는 2세대에 없어서 1세대 API를 쓴다.
-// ─────────────────────────────────────────────
-
 export const cleanupDeletedUser = functionsV1
   .region(REGION)
   .auth.user()
@@ -278,7 +265,6 @@ export const cleanupDeletedUser = functionsV1
     // 기록 인증샷 경로(records/{groupId}/{uid}/)를 지우려면 그룹 ID가 필요하다
     const groupIds = new Set<string>();
 
-    // ── 1. 내 기록
     const myRecords = await db.collection("records").where("userId", "==", uid).get();
     myRecords.forEach((doc) => {
       const groupId = doc.get("groupId");
@@ -286,7 +272,7 @@ export const cleanupDeletedUser = functionsV1
     });
     await deleteAll(myRecords);
 
-    // ── 2. 남의 기록에 남긴 내 리액션 — 남겨두면 탈퇴자가 개수에 계속 잡힌다
+    // 남의 기록에 남긴 내 리액션 — 남겨두면 탈퇴자가 개수에 계속 잡힌다.
     // reactions.{uid} 값이 허용된 키 중 하나인 문서 = 내가 리액션한 문서
     const reacted = await db
       .collection("records")
@@ -300,7 +286,8 @@ export const cleanupDeletedUser = functionsV1
       await writer.close();
     }
 
-    // ── 3. 속한 그룹에서 빠지기 — 마지막 멤버면 그룹 삭제 (→ cleanupDeletedGroup이 이어서 정리)
+    // 마지막 멤버면 그룹 삭제 → cleanupDeletedGroup이 이어서 정리한다.
+    // 앱의 그룹 나가기와 같게 주간 목표 키도 함께 지운다
     const myGroups = await db.collection("groups").where("members", "array-contains", uid).get();
     for (const groupDoc of myGroups.docs) {
       groupIds.add(groupDoc.id);
@@ -309,16 +296,24 @@ export const cleanupDeletedUser = functionsV1
         if (!snap.exists) return;
         const members: string[] = Array.isArray(snap.get("members")) ? snap.get("members") : [];
         const remaining = members.filter((m) => m !== uid);
-        if (remaining.length === 0) tx.delete(groupDoc.ref);
-        else tx.update(groupDoc.ref, { members: remaining });
+        if (remaining.length === 0) {
+          tx.delete(groupDoc.ref);
+        } else {
+          tx.update(
+            groupDoc.ref,
+            new FieldPath("members"), remaining,
+            new FieldPath("goals", uid), FieldValue.delete()
+          );
+        }
       });
     }
 
-    // ── 4. users 문서 + 하위 컬렉션(private/fcm) 전부
-    // 일반 delete는 하위 컬렉션을 남긴다 → recursiveDelete
+    // 일반 delete는 하위 컬렉션(private, plans, planLogs)을 남긴다 → recursiveDelete
     await db.recursiveDelete(db.collection("users").doc(uid));
 
-    // ── 5. Storage
+    // AI 사용 횟수는 본인이 고칠 수 없어야 해서 users 밖에 따로 둔다
+    await db.collection("aiUsage").doc(uid).delete();
+
     await deleteStoragePrefix(`profiles/${uid}/`);
     for (const groupId of groupIds) {
       await deleteStoragePrefix(`records/${groupId}/${uid}/`);
@@ -329,12 +324,8 @@ export const cleanupDeletedUser = functionsV1
     );
   });
 
-// ─────────────────────────────────────────────
-// 3. 그룹 삭제 정리
 // 마지막 멤버가 나가면 그룹 문서가 지워진다. 그 그룹에 남은 기록·사진을 전부 치운다.
 // 트리거 리전은 Firestore 데이터베이스 위치와 같아야 한다.
-// ─────────────────────────────────────────────
-
 export const cleanupDeletedGroup = onDocumentDeleted(
   { document: "groups/{groupId}", region: REGION },
   async (event) => {

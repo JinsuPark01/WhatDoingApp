@@ -24,6 +24,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.domain.model.PlanItem
 import com.jinsupark.helpumta.domain.model.PlanPolicy
@@ -39,14 +42,27 @@ import com.jinsupark.helpumta.ui.util.detailText
 @Composable
 fun PlannerScreen(
     viewModel: PlannerViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToImport: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     var showItemSheet by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<PlanItem?>(null) }
     var showTitleSheet by remember { mutableStateOf(false) }
+
+    // AI 가져오기에서 계획을 바꾸고 돌아오면 다시 불러와야 한다
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.handleIntent(PlannerContract.Intent.Load)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.sideEffect.collect { effect ->
@@ -71,6 +87,11 @@ fun PlannerScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로가기")
+                    }
+                },
+                actions = {
+                    TextButton(onClick = onNavigateToImport) {
+                        Text("AI로 가져오기", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             )
@@ -222,7 +243,6 @@ private fun WeekdayStrip(
                     }
                 )
                 Spacer(Modifier.height(4.dp))
-                // 계획이 있는 요일 표시
                 Box(
                     modifier = Modifier
                         .size(4.dp)

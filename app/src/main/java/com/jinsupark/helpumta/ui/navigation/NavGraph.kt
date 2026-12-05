@@ -20,6 +20,7 @@ import com.jinsupark.helpumta.ui.screen.group.GroupJoinScreen
 import com.jinsupark.helpumta.ui.screen.home.HomeScreen
 import com.jinsupark.helpumta.ui.screen.mypage.MyPageScreen
 import com.jinsupark.helpumta.ui.screen.plan.PlannerScreen
+import com.jinsupark.helpumta.ui.screen.planimport.PlanImportScreen
 import com.jinsupark.helpumta.ui.screen.record.RecordScreen
 
 @Composable
@@ -229,6 +230,13 @@ fun NavGraph(
         }
         composable(Screen.Planner.route) {
             PlannerScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToImport = { navController.navigate(Screen.PlanImport.route) }
+            )
+        }
+
+        composable(Screen.PlanImport.route) {
+            PlanImportScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

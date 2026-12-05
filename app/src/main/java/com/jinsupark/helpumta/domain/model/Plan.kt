@@ -46,6 +46,7 @@ data class TodayPlan(
     val totalCount: Int get() = items.size
 }
 
+// 서버 함수(structurePlan.ts)에도 같은 값이 있다
 object PlanPolicy {
     const val MAX_ITEMS_PER_DAY = 15
     const val MAX_NAME_LENGTH = 30
@@ -55,4 +56,8 @@ object PlanPolicy {
     const val MAX_SETS = 20
     const val MAX_MINUTES = 600
     const val MAX_DISTANCE_KM = 200.0
+
+    const val MIN_IMPORT_TEXT_LENGTH = 10
+    const val MAX_IMPORT_TEXT_LENGTH = 4000
+    const val DAILY_IMPORT_LIMIT = 5
 }

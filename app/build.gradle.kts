@@ -108,6 +108,7 @@ dependencies {
     implementation(libs.firebase.storage)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.appcheck.playintegrity)
+    implementation(libs.firebase.functions)
     debugImplementation(libs.firebase.appcheck.debug)
 
     // ───── 이미지 ─────

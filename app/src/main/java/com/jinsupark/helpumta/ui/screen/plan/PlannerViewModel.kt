@@ -2,6 +2,7 @@ package com.jinsupark.helpumta.ui.screen.plan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jinsupark.helpumta.domain.model.PlanDay
 import com.jinsupark.helpumta.domain.model.PlanItem
 import com.jinsupark.helpumta.domain.model.PlanPolicy
 import com.jinsupark.helpumta.domain.model.WeeklyPlan
@@ -31,15 +32,16 @@ class PlannerViewModel @Inject constructor(
 
     // 저장 실패 시 되돌릴 기준 — 마지막으로 서버에 반영된 상태
     private var savedPlan = WeeklyPlan()
+    private var hasLoaded = false
 
     init {
         val today = DayKeys.weekdayIndex(System.currentTimeMillis())
         _uiState.update { it.copy(selectedWeekday = today, todayWeekday = today) }
-        load()
     }
 
     fun handleIntent(intent: PlannerContract.Intent) {
         when (intent) {
+            PlannerContract.Intent.Load -> load()
             is PlannerContract.Intent.SelectWeekday ->
                 _uiState.update { it.copy(selectedWeekday = intent.weekday) }
             is PlannerContract.Intent.SetDayTitle -> editSelectedDay { it.copy(title = intent.title) }
@@ -49,15 +51,20 @@ class PlannerViewModel @Inject constructor(
         }
     }
 
+    // 화면에 돌아올 때마다 부른다 (AI 가져오기로 계획이 바뀌었을 수 있다).
+    // 한 번 불러온 뒤의 실패는 지금 화면을 지우지 않는다
     private fun load() {
         viewModelScope.launch {
             getWeeklyPlanUseCase().fold(
                 onSuccess = { plan ->
+                    hasLoaded = true
                     savedPlan = plan ?: WeeklyPlan()
-                    _uiState.update { it.copy(plan = savedPlan, isLoading = false) }
+                    _uiState.update { it.copy(plan = savedPlan, isLoading = false, errorMessage = null) }
                 },
                 onFailure = {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = "계획을 불러오지 못했어요") }
+                    if (!hasLoaded) {
+                        _uiState.update { it.copy(isLoading = false, errorMessage = "계획을 불러오지 못했어요") }
+                    }
                 }
             )
         }
@@ -74,7 +81,7 @@ class PlannerViewModel @Inject constructor(
     }
 
     /** 화면에 먼저 반영하고 저장한다. 실패하면 마지막으로 저장된 상태로 되돌린다 */
-    private fun editSelectedDay(transform: (com.jinsupark.helpumta.domain.model.PlanDay) -> com.jinsupark.helpumta.domain.model.PlanDay) {
+    private fun editSelectedDay(transform: (PlanDay) -> PlanDay) {
         val state = _uiState.value
         val next = state.plan.updateDay(state.selectedWeekday, transform)
         _uiState.update { it.copy(plan = next) }

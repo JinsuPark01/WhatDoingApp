@@ -4,6 +4,7 @@ import com.jinsupark.helpumta.data.repository.AuthRepositoryImpl
 import com.jinsupark.helpumta.data.repository.ExtractPersonalStyleRepositoryImpl
 import com.jinsupark.helpumta.data.repository.ExtractStyleRepositoryImpl
 import com.jinsupark.helpumta.data.repository.GroupRepositoryImpl
+import com.jinsupark.helpumta.data.repository.PlanImportRepositoryImpl
 import com.jinsupark.helpumta.data.repository.PlanRepositoryImpl
 import com.jinsupark.helpumta.data.repository.RecordRepositoryImpl
 import com.jinsupark.helpumta.data.repository.SettingsRepositoryImpl
@@ -13,6 +14,7 @@ import com.jinsupark.helpumta.domain.repository.AuthRepository
 import com.jinsupark.helpumta.domain.repository.ExtractPersonalStyleRepository
 import com.jinsupark.helpumta.domain.repository.ExtractStyleRepository
 import com.jinsupark.helpumta.domain.repository.GroupRepository
+import com.jinsupark.helpumta.domain.repository.PlanImportRepository
 import com.jinsupark.helpumta.domain.repository.PlanRepository
 import com.jinsupark.helpumta.domain.repository.RecordRepository
 import com.jinsupark.helpumta.domain.repository.SettingsRepository
@@ -81,4 +83,10 @@ abstract class RepositoryModule {
     abstract fun bindPlanRepository(
         planRepositoryImpl: PlanRepositoryImpl
     ): PlanRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlanImportRepository(
+        planImportRepositoryImpl: PlanImportRepositoryImpl
+    ): PlanImportRepository
 }

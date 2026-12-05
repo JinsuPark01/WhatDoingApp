@@ -1,0 +1,50 @@
+package com.jinsupark.helpumta.data.mapper
+
+import com.jinsupark.helpumta.domain.model.ImportedPlan
+import com.jinsupark.helpumta.domain.model.PlanDay
+import com.jinsupark.helpumta.domain.model.PlanImportException
+import com.jinsupark.helpumta.domain.model.PlanImportException.Reason
+import com.jinsupark.helpumta.domain.model.PlanItem
+import com.jinsupark.helpumta.domain.model.PlanItemKind
+import com.jinsupark.helpumta.domain.model.WeeklyPlan
+import java.util.UUID
+
+fun Any?.toImportedPlan(): ImportedPlan {
+    val map = this as? Map<*, *> ?: throw PlanImportException(Reason.UNKNOWN)
+    if (map["isWorkoutPlan"] != true) throw PlanImportException(Reason.NOT_A_PLAN)
+
+    val days = (map["days"] as? List<*>).orEmpty()
+        .mapNotNull { (it as? Map<*, *>)?.toImportedDay() }
+        .distinctBy { it.weekday }
+        .sortedBy { it.weekday }
+    if (days.isEmpty()) throw PlanImportException(Reason.NOT_A_PLAN)
+
+    return ImportedPlan(
+        plan = WeeklyPlan(days),
+        autoAssignedWeekdays = map["autoAssigned"] == true
+    )
+}
+
+private fun Map<*, *>.toImportedDay(): PlanDay? {
+    val weekday = (this["weekday"] as? Number)?.toInt()?.takeIf { it in 0..6 } ?: return null
+    val items = (this["items"] as? List<*>).orEmpty().mapNotNull { (it as? Map<*, *>)?.toImportedItem() }
+    if (items.isEmpty()) return null
+    return PlanDay(weekday = weekday, title = this["title"] as? String ?: "", items = items)
+}
+
+// 서버는 id를 모른다 — 체크 기록이 가리킬 id를 여기서 새로 만든다
+private fun Map<*, *>.toImportedItem(): PlanItem? {
+    val name = (this["name"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+    return PlanItem(
+        id = UUID.randomUUID().toString(),
+        name = name,
+        kind = (this["kind"] as? String)
+            ?.let { runCatching { PlanItemKind.valueOf(it) }.getOrNull() }
+            ?: PlanItemKind.SESSION,
+        sets = (this["sets"] as? Number)?.toInt(),
+        reps = this["reps"] as? String,
+        minutes = (this["minutes"] as? Number)?.toInt(),
+        distanceKm = (this["distanceKm"] as? Number)?.toDouble(),
+        note = this["note"] as? String ?: ""
+    )
+}

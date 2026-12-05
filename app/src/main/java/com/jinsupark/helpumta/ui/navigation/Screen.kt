@@ -27,7 +27,6 @@ sealed class Screen(val route: String) {
     object GroupDetail : Screen("group_detail/{groupId}") {
         fun createRoute(groupId: String) = "group_detail/$groupId"
     }
-
     // 추출
     object Extract : Screen("extract/{groupId}/{dateMillis}") {
         fun createRoute(groupId: String, dateMillis: Long) = "extract/$groupId/$dateMillis"
@@ -36,4 +35,5 @@ sealed class Screen(val route: String) {
     object ExtractPersonal : Screen("extract_personal")
     // 플래너 — 개인 주간 계획
     object Planner : Screen("planner")
+    object PlanImport : Screen("plan_import")
 }
