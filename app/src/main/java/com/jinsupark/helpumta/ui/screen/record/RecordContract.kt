@@ -9,7 +9,8 @@ object RecordContract {
         val workoutDuration: String = "",
         val imageUri: String? = null,
         val comment: String = "",
-        val recentWorkoutTypes: List<String> = emptyList(),  // 최근 입력한 종목 (칩)
+        val recentWorkoutTypes: List<String> = emptyList(),
+        val todayBlockTitles: List<String> = emptyList(),
         val isLoading: Boolean = false,
         val isInitializing: Boolean = false
     ) {
@@ -18,6 +19,10 @@ object RecordContract {
         val isSubmitEnabled: Boolean
             get() = workoutType.isNotBlank() &&
                     (workoutDuration.toIntOrNull() ?: 0) > 0
+
+        // 오늘 계획한 운동을 맨 앞에 — 기록하러 온 이유일 가능성이 가장 높다
+        val typeSuggestions: List<String>
+            get() = (todayBlockTitles + recentWorkoutTypes).distinct()
     }
 
     sealed interface Intent {

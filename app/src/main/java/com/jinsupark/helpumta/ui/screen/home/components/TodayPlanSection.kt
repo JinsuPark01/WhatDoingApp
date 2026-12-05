@@ -1,5 +1,6 @@
 package com.jinsupark.helpumta.ui.screen.home.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,10 +10,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,28 +74,32 @@ fun TodayPlanSection(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(6.dp))
 
         when {
             plan == null -> Text(
                 text = "계획을 세워두면 여기서 바로 체크할 수 있어요",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
             )
 
             plan.isRestDay -> Text(
                 text = "오늘은 쉬는 날이에요",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp)
             )
 
-            else -> plan.blocks.forEachIndexed { index, block ->
-                if (index > 0) Spacer(Modifier.height(12.dp))
-                BlockChecklist(
-                    block = block,
-                    checked = plan.checked,
-                    onToggle = onToggle
-                )
+            // 접힘 상태가 블록을 따라가게 key로 묶는다 — 위치로만 기억하면 블록을 지웠을 때 옆 블록 상태가 넘어간다
+            else -> plan.blocks.forEach { block ->
+                key(block.id) {
+                    BlockChecklist(
+                        block = block,
+                        checked = plan.checked,
+                        onToggle = onToggle
+                    )
+                }
             }
         }
     }
@@ -99,33 +111,54 @@ private fun BlockChecklist(
     checked: Set<String>,
     onToggle: (String) -> Unit
 ) {
+    var expanded by rememberSaveable { mutableStateOf(true) }
     val done = block.items.count { it.id in checked }
     val total = block.items.size
+    val hasItems = total > 0
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = block.title.ifBlank { "운동" },
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        // 이름만 있고 항목이 없는 블록("러닝")은 셀 게 없어서 숫자를 뺀다
-        if (total > 0) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.small)
+                .then(if (hasItems) Modifier.clickable { expanded = !expanded } else Modifier)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = block.title.ifBlank { "운동" },
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = "$done/$total",
                 style = MaterialTheme.typography.bodySmall,
-                color = if (done == total) MaterialTheme.colorScheme.primary
+                color = if (hasItems && done == total) MaterialTheme.colorScheme.primary
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(Modifier.weight(1f))
+            if (hasItems) {
+                Icon(
+                    if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    contentDescription = if (expanded) "접기" else "펼치기",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
-    }
-    if (total > 0) Spacer(Modifier.height(4.dp))
-    block.items.forEach { item ->
-        PlanCheckRow(
-            item = item,
-            checked = item.id in checked,
-            onToggle = { onToggle(item.id) }
-        )
+
+        AnimatedVisibility(visible = expanded && hasItems) {
+            Column {
+                block.items.forEach { item ->
+                    PlanCheckRow(
+                        item = item,
+                        checked = item.id in checked,
+                        onToggle = { onToggle(item.id) }
+                    )
+                }
+            }
+        }
     }
 }
 

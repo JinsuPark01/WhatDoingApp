@@ -7,6 +7,7 @@ import com.jinsupark.helpumta.domain.usecase.AddRecentWorkoutTypeUseCase
 import com.jinsupark.helpumta.domain.usecase.CreateRecordUseCase
 import com.jinsupark.helpumta.domain.usecase.GetRecentWorkoutTypesUseCase
 import com.jinsupark.helpumta.domain.usecase.GetRecordByIdUseCase
+import com.jinsupark.helpumta.domain.usecase.GetTodayPlanUseCase
 import com.jinsupark.helpumta.domain.usecase.UpdateRecordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,7 +24,8 @@ class RecordViewModel @Inject constructor(
     private val updateRecordUseCase: UpdateRecordUseCase,
     private val getRecordByIdUseCase: GetRecordByIdUseCase,
     private val getRecentWorkoutTypesUseCase: GetRecentWorkoutTypesUseCase,
-    private val addRecentWorkoutTypeUseCase: AddRecentWorkoutTypeUseCase
+    private val addRecentWorkoutTypeUseCase: AddRecentWorkoutTypeUseCase,
+    private val getTodayPlanUseCase: GetTodayPlanUseCase
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(RecordContract.UiState())
     val uiState = _uiState.asStateFlow()
@@ -43,9 +45,10 @@ class RecordViewModel @Inject constructor(
                     groupId = intent.groupId,
                     recordId = intent.recordId
                 )}
-                // 수정 모드면 기존 기록 로드
                 if (intent.recordId != null) {
                     loadRecord(intent.recordId)
+                } else {
+                    loadTodayBlocks()
                 }
             }
             is RecordContract.Intent.UpdateWorkoutType -> {
@@ -75,6 +78,27 @@ class RecordViewModel @Inject constructor(
         viewModelScope.launch {
             getRecentWorkoutTypesUseCase().collect { types ->
                 _uiState.update { it.copy(recentWorkoutTypes = types) }
+            }
+        }
+    }
+
+    // 오늘 운동이 하나면 바로 채운다. 여럿이면 어느 그룹에 올리는 기록인지 몰라서 칩으로만 보여준다.
+    // 계획은 부가 정보라 실패해도 기록 작성은 그대로 된다
+    private fun loadTodayBlocks() {
+        viewModelScope.launch {
+            getTodayPlanUseCase().onSuccess { plan ->
+                val titles = plan?.blocks.orEmpty()
+                    .map { it.title.trim() }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                _uiState.update { state ->
+                    // 불러오는 사이 사용자가 먼저 입력했으면 덮어쓰지 않는다
+                    val prefill = titles.singleOrNull()?.takeIf { state.workoutType.isBlank() }
+                    state.copy(
+                        todayBlockTitles = titles,
+                        workoutType = prefill ?: state.workoutType
+                    )
+                }
             }
         }
     }

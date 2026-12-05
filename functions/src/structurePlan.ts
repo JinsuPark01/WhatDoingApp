@@ -21,7 +21,8 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const MIN_TEXT = 10;
 const MAX_TEXT = 4000;
 const DAILY_LIMIT = 5;
-const MAX_ITEMS_PER_DAY = 15;
+const MAX_BLOCKS_PER_DAY = 3;
+const MAX_ITEMS_PER_BLOCK = 15;
 const MAX_NAME = 30;
 const MAX_TITLE = 15;
 const MAX_NOTE = 100;
@@ -62,6 +63,16 @@ const ITEM_SCHEMA = {
   additionalProperties: false,
 };
 
+const BLOCK_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string", description: "운동 묶음 이름 (예: 헬스, 러닝, 하체)" },
+    items: { type: "array", items: ITEM_SCHEMA },
+  },
+  required: ["title", "items"],
+  additionalProperties: false,
+};
+
 const PLAN_SCHEMA = {
   type: "object",
   properties: {
@@ -72,10 +83,9 @@ const PLAN_SCHEMA = {
         type: "object",
         properties: {
           weekday: { type: "string", enum: [...WEEKDAYS, "UNSPECIFIED"] },
-          title: { type: "string", description: "그날을 대표하는 짧은 이름 (예: 하체, 러닝)" },
-          items: { type: "array", items: ITEM_SCHEMA },
+          blocks: { type: "array", items: BLOCK_SCHEMA },
         },
-        required: ["weekday", "title", "items"],
+        required: ["weekday", "blocks"],
         additionalProperties: false,
       },
     },
@@ -92,10 +102,12 @@ const SYSTEM_PROMPT = `너는 사용자가 붙여넣은 운동 계획 글을 주
 - 글에 없는 운동·세트·횟수·시간·거리를 지어내지 않는다. 값이 없으면 그 필드를 생략한다.
 - 요일이 적혀 있으면 그 요일로 넣는다. "1일차", "Day 1"처럼 순서만 있으면 weekday를 UNSPECIFIED로 두고 글의 순서를 지킨다.
 - "월/수/금"처럼 여러 요일에 같은 운동이면 요일마다 따로 넣는다. 같은 요일이 여러 번 나오면 하나로 합친다.
+- 하루 안에서 따로 하는 운동(예: 아침 헬스, 저녁 러닝)은 blocks를 나눈다. 한 번에 하는 운동이면 block 하나에 모두 넣는다. 하루 block은 3개까지.
+- block의 title은 그 묶음을 대표하는 짧은 이름(헬스, 러닝, 하체 등)이다. 15자 이내.
 - 쉬는 날은 days에 넣지 않는다.
 - kind: 세트·횟수로 하는 운동은 STRENGTH, 거리·시간으로 하는 달리기·자전거·수영·걷기 등은 CARDIO, 수업·구기·요가·주짓수처럼 시간으로만 하는 운동은 SESSION.
 - 무게, 휴식 시간, 강도, 템포처럼 칸에 없는 정보는 note에 짧게 넣는다.
-- title은 15자, name은 30자, note는 100자 이내. 하루 항목은 15개까지.
+- name은 30자, note는 100자 이내. block 하나의 항목은 15개까지.
 - 이름은 글에 쓰인 언어 그대로 쓴다.`;
 
 interface RawItem {
@@ -108,10 +120,14 @@ interface RawItem {
   note?: unknown;
 }
 
-interface RawDay {
-  weekday?: unknown;
+interface RawBlock {
   title?: unknown;
   items?: unknown;
+}
+
+interface RawDay {
+  weekday?: unknown;
+  blocks?: unknown;
 }
 
 interface PlanItemOut {
@@ -124,10 +140,14 @@ interface PlanItemOut {
   note?: string;
 }
 
-interface PlanDayOut {
-  weekday: number;
+interface PlanBlockOut {
   title: string;
   items: PlanItemOut[];
+}
+
+interface PlanDayOut {
+  weekday: number;
+  blocks: PlanBlockOut[];
 }
 
 interface StructureResult {
@@ -219,31 +239,38 @@ function sanitizeItem(raw: RawItem): PlanItemOut | null {
   return item;
 }
 
+function sanitizeBlock(raw: RawBlock): PlanBlockOut | null {
+  const items = (Array.isArray(raw.items) ? (raw.items as RawItem[]) : [])
+    .map(sanitizeItem)
+    .filter((item): item is PlanItemOut => item !== null)
+    .slice(0, MAX_ITEMS_PER_BLOCK);
+  if (items.length === 0) return null;
+  const title = typeof raw.title === "string" ? raw.title.trim().slice(0, MAX_TITLE) : "";
+  return { title, items };
+}
+
 function sanitizeDays(rawDays: unknown): { days: PlanDayOut[]; autoAssigned: boolean } {
   const list = Array.isArray(rawDays) ? (rawDays as RawDay[]) : [];
   const byWeekday = new Map<number, PlanDayOut>();
   const unspecified: PlanDayOut[] = [];
 
   for (const raw of list) {
-    const items = (Array.isArray(raw.items) ? (raw.items as RawItem[]) : [])
-      .map(sanitizeItem)
-      .filter((item): item is PlanItemOut => item !== null);
-    if (items.length === 0) continue;
+    const blocks = (Array.isArray(raw.blocks) ? (raw.blocks as RawBlock[]) : [])
+      .map(sanitizeBlock)
+      .filter((block): block is PlanBlockOut => block !== null);
+    if (blocks.length === 0) continue;
 
-    const title = typeof raw.title === "string" ? raw.title.trim().slice(0, MAX_TITLE) : "";
     const index = WEEKDAYS.indexOf(String(raw.weekday));
-
     if (index < 0) {
-      unspecified.push({ weekday: -1, title, items });
+      unspecified.push({ weekday: -1, blocks });
       continue;
     }
 
     const existing = byWeekday.get(index);
     if (existing) {
-      existing.items = [...existing.items, ...items];
-      if (!existing.title) existing.title = title;
+      existing.blocks = [...existing.blocks, ...blocks];
     } else {
-      byWeekday.set(index, { weekday: index, title, items });
+      byWeekday.set(index, { weekday: index, blocks });
     }
   }
 
@@ -258,7 +285,7 @@ function sanitizeDays(rawDays: unknown): { days: PlanDayOut[]; autoAssigned: boo
   }
 
   const days = [...byWeekday.values()]
-    .map((day) => ({ ...day, items: day.items.slice(0, MAX_ITEMS_PER_DAY) }))
+    .map((day) => ({ ...day, blocks: day.blocks.slice(0, MAX_BLOCKS_PER_DAY) }))
     .sort((a, b) => a.weekday - b.weekday);
 
   return { days, autoAssigned: unspecified.length > 0 };

@@ -120,7 +120,6 @@ private fun RecordContent(
         }
     ) { paddingValues ->
         if (uiState.isInitializing) {
-            // 수정 모드: 기존 기록 불러오는 중
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -138,7 +137,6 @@ private fun RecordContent(
                     .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
-                // ── 운동 종류 + 최근 종목 칩
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     FormField(
                         label = "운동 종류",
@@ -147,9 +145,9 @@ private fun RecordContent(
                         placeholder = "헬스, 러닝, 사이클…"
                     )
 
-                    if (uiState.recentWorkoutTypes.isNotEmpty()) {
-                        RecentTypeChips(
-                            types = uiState.recentWorkoutTypes,
+                    if (uiState.typeSuggestions.isNotEmpty()) {
+                        TypeChips(
+                            types = uiState.typeSuggestions,
                             selected = uiState.workoutType.trim(),
                             onSelect = { onIntent(RecordContract.Intent.UpdateWorkoutType(it)) }
                         )
@@ -167,7 +165,6 @@ private fun RecordContent(
                     keyboardType = KeyboardType.Number
                 )
 
-                // ── 인증샷
                 Column {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -272,12 +269,9 @@ private fun RecordContent(
     }
 }
 
-/**
- * 최근 종목 칩 — 앱 공용 PillChip 사용.
- * 입력값과 같은 종목은 선택 상태로 칠해서 "지금 이걸로 들어가 있음"을 보여준다.
- */
+// 입력값과 같은 종목은 선택 상태로 칠해서 "지금 이걸로 들어가 있음"을 보여준다
 @Composable
-private fun RecentTypeChips(
+private fun TypeChips(
     types: List<String>,
     selected: String,
     onSelect: (String) -> Unit
@@ -317,10 +311,11 @@ private fun RecordContentFilledPreview() {
     HelpumtaTheme {
         RecordContent(
             uiState = RecordContract.UiState(
-                workoutType = "사이클",
+                workoutType = "헬스",
                 workoutDuration = "90",
                 comment = "퇴근하고 바로 감",
-                recentWorkoutTypes = listOf("사이클", "하체", "러닝", "등")
+                recentWorkoutTypes = listOf("사이클", "하체", "러닝", "등"),
+                todayBlockTitles = listOf("헬스", "러닝")
             ),
             onIntent = {},
             onNavigateBack = {},
