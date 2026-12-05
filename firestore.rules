@@ -23,9 +23,22 @@ service cloud.firestore {
       // 삭제 요청엔 request.resource가 없어서 필드 검사를 같이 묶으면 항상 거부된다 → 분리
       allow delete: if isSelf();
 
-      // 본인만 읽고 쓰는 값 (FCM 토큰)
-      match /private/{docId} {
-        allow read, write: if isSelf();
+      // 본인만 읽고 쓰는 FCM 토큰
+      match /private/fcm {
+        allow read, delete: if isSelf();
+        allow create, update: if isSelf()
+                              && request.resource.data.keys().hasOnly(['token', 'updatedAt'])
+                              && request.resource.data.token is string
+                              && request.resource.data.updatedAt is int;
+      }
+
+      // 만 14세 확인 통과 기록 — 생년월일은 저장하지 않는다
+      match /private/age {
+        allow read, delete: if isSelf();
+        allow create, update: if isSelf()
+                              && request.resource.data.keys().hasOnly(['verified', 'verifiedAt'])
+                              && request.resource.data.verified == true
+                              && request.resource.data.verifiedAt is int;
       }
 
       // 플래너 — 본인만. 배열 안 항목은 규칙으로 훑을 수 없어(반복문 없음) 모양과 크기만 막고

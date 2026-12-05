@@ -22,6 +22,10 @@ interface UserRepository {
 
     suspend fun deleteUser(uid: String): Result<Unit>
 
+    // 생년월일은 저장하지 않고 만 14세 확인을 통과했다는 사실만 남긴다
+    suspend fun isAgeVerified(uid: String): Result<Boolean>
+    suspend fun markAgeVerified(uid: String): Result<Unit>
+
     // 현재 로그인 사용자의 FCM 토큰을 서버에 등록 (비로그인 상태면 no-op)
     suspend fun registerFcmToken(): Result<Unit>
 

@@ -3,6 +3,7 @@ package com.jinsupark.helpumta.ui.screen.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jinsupark.helpumta.domain.model.AuthException
+import com.jinsupark.helpumta.domain.usecase.CheckAgeVerifiedUseCase
 import com.jinsupark.helpumta.domain.usecase.EmailLoginUseCase
 import com.jinsupark.helpumta.domain.usecase.GoogleLoginUseCase
 import com.jinsupark.helpumta.domain.usecase.SaveUserUseCase
@@ -19,7 +20,8 @@ import javax.inject.Inject
 class LoginViewModel @Inject constructor(
     private val emailLoginUseCase: EmailLoginUseCase,
     private val googleLoginUseCase: GoogleLoginUseCase,
-    private val saveUserUseCase: SaveUserUseCase
+    private val saveUserUseCase: SaveUserUseCase,
+    private val checkAgeVerifiedUseCase: CheckAgeVerifiedUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginContract.UiState())
@@ -53,10 +55,7 @@ class LoginViewModel @Inject constructor(
         if (_uiState.value.isLoading) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(
-                isLoading = true,
-                errorMessage = null
-            )}
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             val result = emailLoginUseCase(
                 email = _uiState.value.email.trim(),
@@ -64,10 +63,7 @@ class LoginViewModel @Inject constructor(
             )
 
             result.fold(
-                onSuccess = {
-                    _uiState.update { it.copy(isLoading = false) }
-                    _sideEffect.emit(LoginContract.SideEffect.NavigateToHome)
-                },
+                onSuccess = { routeAfterLogin(saveUser = false) },
                 onFailure = { e ->
                     val msg = (e as? AuthException)?.error?.toMessage()
                         ?: "잠시 후 다시 시도해주세요"
@@ -82,11 +78,7 @@ class LoginViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             googleLoginUseCase(idToken).fold(
-                onSuccess = {
-                    saveUserUseCase()
-                    _uiState.update { it.copy(isLoading = false) }
-                    _sideEffect.emit(LoginContract.SideEffect.NavigateToHome)
-                },
+                onSuccess = { routeAfterLogin(saveUser = true) },
                 onFailure = { e ->
                     val msg = (e as? AuthException)?.error?.toMessage()
                         ?: "구글 로그인에 실패했습니다"
@@ -94,5 +86,17 @@ class LoginViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    // 나이 확인 전에는 users 문서를 만들지 않는다 — 만 14세 미만이면 계정째 지워야 해서.
+    // 확인 조회가 실패하면 미확인으로 본다 — 한 번 더 묻는 건 해가 없다.
+    private suspend fun routeAfterLogin(saveUser: Boolean) {
+        val verified = checkAgeVerifiedUseCase().getOrDefault(false)
+        if (verified && saveUser) saveUserUseCase()
+        _uiState.update { it.copy(isLoading = false) }
+        _sideEffect.emit(
+            if (verified) LoginContract.SideEffect.NavigateToHome
+            else LoginContract.SideEffect.NavigateToAgeVerify
+        )
     }
 }

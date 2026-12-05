@@ -23,6 +23,7 @@ object LoginContract {
 
     sealed interface SideEffect {
         data object NavigateToHome : SideEffect
+        data object NavigateToAgeVerify : SideEffect
         data class ShowToast(val message: String) : SideEffect
     }
 }

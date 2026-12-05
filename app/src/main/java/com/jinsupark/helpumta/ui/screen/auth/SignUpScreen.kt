@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.ui.screen.auth.components.AuthTextField
+import com.jinsupark.helpumta.ui.screen.auth.components.BirthDateField
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
 
 @Composable
@@ -78,7 +79,7 @@ private fun SignUpContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                // 칸이 네 개라 키보드가 올라오면 아래가 잘린다
+                // 칸이 많아 키보드가 올라오면 아래가 잘린다
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -99,6 +100,12 @@ private fun SignUpContent(
                 label = "닉네임",
                 value = uiState.nickname,
                 onValueChange = { onIntent(SignUpContract.Intent.UpdateNickname(it)) },
+                enabled = !uiState.isLoading
+            )
+
+            BirthDateField(
+                value = uiState.birthDate,
+                onValueChange = { onIntent(SignUpContract.Intent.UpdateBirthDate(it)) },
                 enabled = !uiState.isLoading
             )
 
@@ -178,6 +185,7 @@ private fun SignUpContentErrorPreview() {
             uiState = SignUpContract.UiState(
                 email = "notanemail",
                 nickname = "진수",
+                birthDate = "20001301",
                 password = "123",
                 passwordConfirm = "456"
             ),

@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import com.jinsupark.helpumta.data.auth.GoogleAuthClient
+import com.jinsupark.helpumta.ui.screen.auth.AgeVerifyScreen
 import com.jinsupark.helpumta.ui.screen.auth.LoginScreen
 import com.jinsupark.helpumta.ui.screen.auth.SignUpScreen
 import com.jinsupark.helpumta.ui.screen.extract.ExtractPersonalScreen
@@ -41,6 +42,11 @@ fun NavGraph(
                         popUpTo(Screen.Login.route) { inclusive = true }
                     }
                 },
+                onNavigateToAgeVerify = {
+                    navController.navigate(Screen.AgeVerify.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                },
                 onNavigateToSignUp = {
                     navController.navigate(Screen.SignUp.route)
                 }
@@ -54,6 +60,21 @@ fun NavGraph(
                     }
                 },
                 onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(Screen.AgeVerify.route) {
+            AgeVerifyScreen(
+                onNavigateToHome = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.AgeVerify.route) { inclusive = true }
+                    }
+                },
+                onNavigateToLogin = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
         composable(Screen.Home.route) {
@@ -234,7 +255,6 @@ fun NavGraph(
                 onNavigateToImport = { navController.navigate(Screen.PlanImport.route) }
             )
         }
-
         composable(Screen.PlanImport.route) {
             PlanImportScreen(
                 onNavigateBack = { navController.popBackStack() }

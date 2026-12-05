@@ -40,22 +40,25 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-                when (uiState) {
-                    SplashContract.UiState.Loading -> Unit
-                    SplashContract.UiState.Authenticated -> {
-                        NavGraph(
-                            navController = navController,
-                            startDestination = Screen.Home.route,
-                            googleAuthClient = googleAuthClient
-                        )
-                    }
-                    SplashContract.UiState.Unauthenticated -> {
-                        NavGraph(
-                            navController = navController,
-                            startDestination = Screen.Login.route,
-                            googleAuthClient = googleAuthClient
-                        )
-                    }
+                val startDestination = when (uiState) {
+                    SplashContract.UiState.Loading -> null
+                    SplashContract.UiState.Authenticated -> Screen.Home.route
+                    SplashContract.UiState.NeedsAgeVerification -> Screen.AgeVerify.route
+                    SplashContract.UiState.Unauthenticated -> Screen.Login.route
+                }
+
+                // NavHost는 시작할 때 Activity 인텐트의 딥링크로 바로 이동한다.
+                // 확인 전이면 그룹 초대 링크로 나이 확인을 건너뛸 수 있어서 링크를 버린다
+                if (uiState == SplashContract.UiState.NeedsAgeVerification) {
+                    intent.data = null
+                }
+
+                if (startDestination != null) {
+                    NavGraph(
+                        navController = navController,
+                        startDestination = startDestination,
+                        googleAuthClient = googleAuthClient
+                    )
                 }
             }
         }

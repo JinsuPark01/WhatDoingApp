@@ -1,6 +1,7 @@
 package com.jinsupark.helpumta.ui.screen.auth
 
 import android.util.Patterns
+import com.jinsupark.helpumta.domain.model.BirthDate
 
 object SignUpContract {
 
@@ -9,17 +10,22 @@ object SignUpContract {
         val password: String = "",
         val passwordConfirm: String = "",
         val nickname: String = "",
+        val birthDate: String = "",
         val isLoading: Boolean = false,
         val errorMessage: String? = null
     ) {
         val isValidEmail: Boolean
             get() = Patterns.EMAIL_ADDRESS.matcher(email).matches()
 
+        val parsedBirthDate: BirthDate?
+            get() = BirthDate.parse(birthDate)
+
         val isSignUpEnabled: Boolean
             get() = isValidEmail &&
                     password.length >= 6 &&
                     password == passwordConfirm &&
-                    nickname.trim().isNotBlank()
+                    nickname.trim().isNotBlank() &&
+                    parsedBirthDate != null
     }
 
     sealed interface Intent {
@@ -27,6 +33,7 @@ object SignUpContract {
         data class UpdatePassword(val password: String) : Intent
         data class UpdatePasswordConfirm(val passwordConfirm: String) : Intent
         data class UpdateNickname(val nickname: String) : Intent
+        data class UpdateBirthDate(val birthDate: String) : Intent
         data object SubmitSignUp : Intent
     }
 

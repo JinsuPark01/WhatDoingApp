@@ -4,6 +4,7 @@ sealed class Screen(val route: String) {
     // 인증
     object Login : Screen("login")
     object SignUp : Screen("signup")
+    object AgeVerify : Screen("age_verify")
 
     // 메인
     object Home : Screen("home")
@@ -27,12 +28,14 @@ sealed class Screen(val route: String) {
     object GroupDetail : Screen("group_detail/{groupId}") {
         fun createRoute(groupId: String) = "group_detail/$groupId"
     }
+
     // 추출
     object Extract : Screen("extract/{groupId}/{dateMillis}") {
         fun createRoute(groupId: String, dateMillis: Long) = "extract/$groupId/$dateMillis"
     }
     // 개인 운동 카드 — 그룹과 무관해 인자가 없다 (달은 화면 안에서 이동)
     object ExtractPersonal : Screen("extract_personal")
+
     // 플래너 — 개인 주간 계획
     object Planner : Screen("planner")
     object PlanImport : Screen("plan_import")

@@ -31,6 +31,7 @@ fun LoginScreen(
     viewModel: LoginViewModel = hiltViewModel(),
     googleAuthClient: GoogleAuthClient,
     onNavigateToHome: () -> Unit,
+    onNavigateToAgeVerify: () -> Unit,
     onNavigateToSignUp: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -42,6 +43,7 @@ fun LoginScreen(
         viewModel.sideEffect.collect { effect ->
             when (effect) {
                 LoginContract.SideEffect.NavigateToHome -> onNavigateToHome()
+                LoginContract.SideEffect.NavigateToAgeVerify -> onNavigateToAgeVerify()
                 is LoginContract.SideEffect.ShowToast -> { /* TODO */ }
             }
         }

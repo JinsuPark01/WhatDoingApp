@@ -2,7 +2,9 @@ package com.jinsupark.helpumta.ui.screen.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jinsupark.helpumta.domain.model.AgePolicy
 import com.jinsupark.helpumta.domain.model.AuthException
+import com.jinsupark.helpumta.domain.usecase.MarkAgeVerifiedUseCase
 import com.jinsupark.helpumta.domain.usecase.SaveUserUseCase
 import com.jinsupark.helpumta.domain.usecase.SignUpUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -17,7 +19,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SignUpViewModel @Inject constructor(
     private val signUpUseCase: SignUpUseCase,
-    private val saveUserUseCase: SaveUserUseCase
+    private val saveUserUseCase: SaveUserUseCase,
+    private val markAgeVerifiedUseCase: MarkAgeVerifiedUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SignUpContract.UiState())
@@ -40,12 +43,22 @@ class SignUpViewModel @Inject constructor(
             is SignUpContract.Intent.UpdateNickname -> {
                 _uiState.update { it.copy(nickname = intent.nickname, errorMessage = null) }
             }
+            is SignUpContract.Intent.UpdateBirthDate -> {
+                _uiState.update { it.copy(birthDate = intent.birthDate, errorMessage = null) }
+            }
             SignUpContract.Intent.SubmitSignUp -> signUp()
         }
     }
 
     private fun signUp() {
         if (_uiState.value.isLoading) return
+        val birthDate = _uiState.value.parsedBirthDate ?: return
+
+        // 계정을 만들기 전에 막는다 — 만 14세 미만의 정보는 처음부터 받지 않는다
+        if (!AgePolicy.isEligible(birthDate)) {
+            _uiState.update { it.copy(errorMessage = UNDER_AGE_MESSAGE) }
+            return
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -59,6 +72,8 @@ class SignUpViewModel @Inject constructor(
 
             result.fold(
                 onSuccess = {
+                    // 기록에 실패해도 가입은 진행 — 다음 실행 때 나이 확인 화면이 다시 묻는다
+                    markAgeVerifiedUseCase()
                     saveUserUseCase()
                     _uiState.update { it.copy(isLoading = false) }
                     _sideEffect.emit(SignUpContract.SideEffect.ShowToast("회원가입이 완료됐어요!"))
@@ -71,5 +86,9 @@ class SignUpViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    private companion object {
+        const val UNDER_AGE_MESSAGE = "만 14세 미만은 보호자 동의가 필요해 지금은 가입할 수 없어요"
     }
 }

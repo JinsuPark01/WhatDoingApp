@@ -163,6 +163,16 @@ function usageRef(uid: string) {
   return getFirestore().collection("aiUsage").doc(uid);
 }
 
+// 앱(UserRepositoryImpl)과 경로가 같아야 한다.
+// 앱이 나이 확인 전에는 이 화면에 못 오게 하지만, 함수를 직접 부르는 경우까지 막으려고 서버에서 한 번 더 본다
+async function isAgeVerified(uid: string): Promise<boolean> {
+  const snap = await getFirestore()
+    .collection("users").doc(uid)
+    .collection("private").doc("age")
+    .get();
+  return snap.get("verified") === true;
+}
+
 function todayKeyKst(): string {
   return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
@@ -340,6 +350,11 @@ export const structurePlan = onCall<{ text?: unknown }>(
     const text = typeof request.data?.text === "string" ? request.data.text.trim() : "";
     if (text.length < MIN_TEXT || text.length > MAX_TEXT) {
       throw new HttpsError("invalid-argument", "INVALID_TEXT");
+    }
+
+    // 횟수 차감보다 먼저 — 거부될 요청이 하루 한도를 깎으면 안 된다
+    if (!(await isAgeVerified(uid))) {
+      throw new HttpsError("failed-precondition", "AGE_NOT_VERIFIED");
     }
 
     await consumeDailyQuota(uid);

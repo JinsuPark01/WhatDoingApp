@@ -47,7 +47,6 @@ class UserRepositoryImpl @Inject constructor(
                     SetOptions.merge()
                 ).await()
             } else {
-                // 신규 생성
                 docRef.set(
                     mapOf(
                         "nickname" to nickname,
@@ -128,7 +127,6 @@ class UserRepositoryImpl @Inject constructor(
                 throw e
             }
 
-            // Firestore 반영이 끝난 뒤 기존 이미지 정리 (백그라운드)
             if (oldUrl.isNotBlank() && oldUrl != newUrl) {
                 imageCleaner.delete(oldUrl)
             }
@@ -138,14 +136,16 @@ class UserRepositoryImpl @Inject constructor(
             Result.failure(e)
         }
     }
+
     override suspend fun deleteUser(uid: String): Result<Unit> {
         return try {
             val docRef = userDoc(uid)
             val photoUrl = docRef.get().await().getString("photoUrl").orEmpty()
 
-            // 하위 컬렉션은 부모 문서를 지워도 같이 지워지지 않는다 → 토큰 문서를 먼저 직접 삭제.
+            // 하위 컬렉션은 부모 문서를 지워도 같이 지워지지 않는다 → private 문서를 먼저 직접 삭제.
             // (Auth 계정이 지워지면 본인 확인 규칙을 통과할 수 없어 다시는 못 지운다)
             fcmDoc(uid).delete().await()
+            ageDoc(uid).delete().await()
             docRef.delete().await()
 
             // 계정 삭제 흐름에서는 이 직후 Auth 계정이 지워진다.
@@ -161,6 +161,31 @@ class UserRepositoryImpl @Inject constructor(
                 }
             }
 
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun isAgeVerified(uid: String): Result<Boolean> {
+        return try {
+            val verified = ageDoc(uid).get().await().getBoolean("verified") == true
+            Result.success(verified)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun markAgeVerified(uid: String): Result<Unit> {
+        return try {
+            ageDoc(uid)
+                .set(
+                    mapOf(
+                        "verified" to true,
+                        "verifiedAt" to System.currentTimeMillis()
+                    )
+                )
+                .await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
@@ -204,6 +229,9 @@ class UserRepositoryImpl @Inject constructor(
     private fun fcmDoc(uid: String): DocumentReference =
         userDoc(uid).collection(PRIVATE).document(FCM_DOC)
 
+    private fun ageDoc(uid: String): DocumentReference =
+        userDoc(uid).collection(PRIVATE).document(AGE_DOC)
+
     // profiles/{uid}/{uuid}.jpg — 경로의 uid로 Storage 규칙이 소유자를 확인한다
     // 아바타는 최대 80dp로 표시 → 512px이면 고밀도 화면에서도 충분
     private suspend fun uploadProfileImage(uid: String, uriString: String): String {
@@ -212,11 +240,13 @@ class UserRepositoryImpl @Inject constructor(
         ref.putBytes(bytes, storageMetadata { contentType = "image/jpeg" }).await()
         return ref.downloadUrl.await().toString()
     }
+
     private companion object {
         const val USERS = "users"
-        // Functions(index.ts)와 경로가 같아야 한다
+        // Functions(index.ts, structurePlan.ts)와 경로가 같아야 한다
         const val PRIVATE = "private"
         const val FCM_DOC = "fcm"
+        const val AGE_DOC = "age"
 
         // 예전 버전이 users 문서에 직접 두던 필드 — 정리용으로만 남긴다
         const val LEGACY_FCM_TOKEN = "fcmToken"
