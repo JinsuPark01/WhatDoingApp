@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.jinsupark.helpumta.domain.model.ExtractSlot
+import com.jinsupark.helpumta.domain.model.extract.ExtractSlot
 import kotlinx.coroutines.launch
 
 private val ITEM_HEIGHT = 56.dp

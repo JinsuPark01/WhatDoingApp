@@ -2,10 +2,10 @@ package com.jinsupark.helpumta.ui.screen.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jinsupark.helpumta.domain.model.AgePolicy
-import com.jinsupark.helpumta.domain.usecase.LogoutUseCase
-import com.jinsupark.helpumta.domain.usecase.MarkAgeVerifiedUseCase
-import com.jinsupark.helpumta.domain.usecase.SaveUserUseCase
+import com.jinsupark.helpumta.domain.model.auth.AgePolicy
+import com.jinsupark.helpumta.domain.usecase.auth.LogoutUseCase
+import com.jinsupark.helpumta.domain.usecase.auth.MarkAgeVerifiedUseCase
+import com.jinsupark.helpumta.domain.usecase.user.SaveUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

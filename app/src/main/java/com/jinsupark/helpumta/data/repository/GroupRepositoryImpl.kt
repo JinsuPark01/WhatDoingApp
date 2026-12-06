@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.data.repository
 
 import android.net.Uri
-import com.jinsupark.helpumta.domain.model.Group
+import com.jinsupark.helpumta.domain.model.group.Group
 import com.jinsupark.helpumta.domain.repository.GroupRepository
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
@@ -11,7 +11,7 @@ import kotlinx.coroutines.tasks.await
 import java.util.UUID
 import javax.inject.Inject
 import com.jinsupark.helpumta.data.mapper.toGroup
-import com.jinsupark.helpumta.domain.model.GroupPolicy
+import com.jinsupark.helpumta.domain.model.group.GroupPolicy
 import com.google.firebase.storage.storageMetadata
 import com.jinsupark.helpumta.data.util.ImageCleaner
 import com.jinsupark.helpumta.data.util.ImageCompressor

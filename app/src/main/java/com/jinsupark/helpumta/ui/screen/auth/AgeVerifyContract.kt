@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.ui.screen.auth
 
-import com.jinsupark.helpumta.domain.model.BirthDate
+import com.jinsupark.helpumta.domain.model.auth.BirthDate
 
 object AgeVerifyContract {
 

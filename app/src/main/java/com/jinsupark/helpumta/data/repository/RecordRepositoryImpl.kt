@@ -2,8 +2,8 @@ package com.jinsupark.helpumta.data.repository
 
 import android.net.Uri
 import com.jinsupark.helpumta.data.mapper.toWorkoutRecord
-import com.jinsupark.helpumta.domain.model.Reaction
-import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.domain.model.record.Reaction
+import com.jinsupark.helpumta.domain.model.record.WorkoutRecord
 import com.jinsupark.helpumta.domain.repository.RecordRepository
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue

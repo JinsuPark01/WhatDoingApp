@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.ui.screen.plan
 
-import com.jinsupark.helpumta.domain.model.PlanItem
-import com.jinsupark.helpumta.domain.model.WeeklyPlan
+import com.jinsupark.helpumta.domain.model.plan.PlanItem
+import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 
 object PlannerContract {
 

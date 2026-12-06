@@ -1,13 +1,13 @@
 package com.jinsupark.helpumta.data.mapper
 
-import com.jinsupark.helpumta.domain.model.ImportedPlan
-import com.jinsupark.helpumta.domain.model.PlanBlock
-import com.jinsupark.helpumta.domain.model.PlanDay
-import com.jinsupark.helpumta.domain.model.PlanImportException
-import com.jinsupark.helpumta.domain.model.PlanImportException.Reason
-import com.jinsupark.helpumta.domain.model.PlanItem
-import com.jinsupark.helpumta.domain.model.PlanItemKind
-import com.jinsupark.helpumta.domain.model.WeeklyPlan
+import com.jinsupark.helpumta.domain.model.plan.ImportedPlan
+import com.jinsupark.helpumta.domain.model.plan.PlanBlock
+import com.jinsupark.helpumta.domain.model.plan.PlanDay
+import com.jinsupark.helpumta.domain.model.plan.PlanImportException
+import com.jinsupark.helpumta.domain.model.plan.PlanImportException.Reason
+import com.jinsupark.helpumta.domain.model.plan.PlanItem
+import com.jinsupark.helpumta.domain.model.plan.PlanItemKind
+import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 import java.util.UUID
 
 fun Any?.toImportedPlan(): ImportedPlan {

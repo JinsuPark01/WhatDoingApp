@@ -10,7 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.jinsupark.helpumta.domain.model.PlanPolicy
+import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
 import com.jinsupark.helpumta.ui.components.PillChip
 import kotlinx.coroutines.launch
 

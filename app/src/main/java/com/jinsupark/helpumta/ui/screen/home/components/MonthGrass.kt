@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jinsupark.helpumta.domain.model.MonthActivity
+import com.jinsupark.helpumta.domain.model.record.MonthActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

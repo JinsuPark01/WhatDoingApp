@@ -2,12 +2,12 @@ package com.jinsupark.helpumta.ui.screen.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jinsupark.helpumta.domain.usecase.GetGroupsWithTodayUseCase
-import com.jinsupark.helpumta.domain.usecase.GetHomeLayoutUseCase
-import com.jinsupark.helpumta.domain.usecase.GetMonthActivityUseCase
-import com.jinsupark.helpumta.domain.usecase.GetTodayPlanUseCase
-import com.jinsupark.helpumta.domain.usecase.RegisterFcmTokenUseCase
-import com.jinsupark.helpumta.domain.usecase.SetPlanItemCheckedUseCase
+import com.jinsupark.helpumta.domain.usecase.group.GetGroupsWithTodayUseCase
+import com.jinsupark.helpumta.domain.usecase.settings.GetHomeLayoutUseCase
+import com.jinsupark.helpumta.domain.usecase.record.GetMonthActivityUseCase
+import com.jinsupark.helpumta.domain.usecase.plan.GetTodayPlanUseCase
+import com.jinsupark.helpumta.domain.usecase.user.RegisterFcmTokenUseCase
+import com.jinsupark.helpumta.domain.usecase.plan.SetPlanItemCheckedUseCase
 import com.jinsupark.helpumta.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow

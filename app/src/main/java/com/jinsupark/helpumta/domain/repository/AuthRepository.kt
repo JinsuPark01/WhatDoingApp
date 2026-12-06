@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.domain.repository
 
-import com.jinsupark.helpumta.domain.model.AuthProvider
-import com.jinsupark.helpumta.domain.model.User
+import com.jinsupark.helpumta.domain.model.auth.AuthProvider
+import com.jinsupark.helpumta.domain.model.auth.User
 
 interface AuthRepository {
     suspend fun emailLogin(email: String, password: String): Result<User>

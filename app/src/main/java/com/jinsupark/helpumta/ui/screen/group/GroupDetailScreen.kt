@@ -28,8 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jinsupark.helpumta.domain.model.Group
-import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.domain.model.group.Group
+import com.jinsupark.helpumta.domain.model.record.WorkoutRecord
 import com.jinsupark.helpumta.ui.components.AppMenu
 import com.jinsupark.helpumta.ui.components.AppMenuItem
 import com.jinsupark.helpumta.ui.screen.group.components.DayProgress

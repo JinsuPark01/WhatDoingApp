@@ -1,8 +1,8 @@
 package com.jinsupark.helpumta.data.repository
 
 import com.google.firebase.FirebaseNetworkException
-import com.jinsupark.helpumta.domain.model.AuthProvider
-import com.jinsupark.helpumta.domain.model.User
+import com.jinsupark.helpumta.domain.model.auth.AuthProvider
+import com.jinsupark.helpumta.domain.model.auth.User
 import com.jinsupark.helpumta.domain.repository.AuthRepository
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
@@ -12,8 +12,8 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.userProfileChangeRequest
-import com.jinsupark.helpumta.domain.model.AuthError
-import com.jinsupark.helpumta.domain.model.AuthException
+import com.jinsupark.helpumta.domain.model.auth.AuthError
+import com.jinsupark.helpumta.domain.model.auth.AuthException
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 

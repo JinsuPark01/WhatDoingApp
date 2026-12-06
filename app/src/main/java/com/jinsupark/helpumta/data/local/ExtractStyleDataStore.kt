@@ -8,9 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.jinsupark.helpumta.domain.model.ExtractRatio
-import com.jinsupark.helpumta.domain.model.ExtractStyle
-import com.jinsupark.helpumta.domain.model.ExtractTemplate
+import com.jinsupark.helpumta.domain.model.extract.ExtractRatio
+import com.jinsupark.helpumta.domain.model.extract.ExtractStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractTemplate
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch

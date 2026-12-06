@@ -34,12 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jinsupark.helpumta.domain.model.Group
-import com.jinsupark.helpumta.domain.model.GroupPolicy
-import com.jinsupark.helpumta.domain.model.GroupToday
-import com.jinsupark.helpumta.domain.model.HomeLayout
-import com.jinsupark.helpumta.domain.model.MonthActivity
-import com.jinsupark.helpumta.domain.model.TodayPlan
+import com.jinsupark.helpumta.domain.model.group.Group
+import com.jinsupark.helpumta.domain.model.group.GroupPolicy
+import com.jinsupark.helpumta.domain.model.group.GroupToday
+import com.jinsupark.helpumta.domain.model.settings.HomeLayout
+import com.jinsupark.helpumta.domain.model.record.MonthActivity
 import com.jinsupark.helpumta.ui.screen.home.components.GroupCard
 import com.jinsupark.helpumta.ui.screen.home.components.GroupListCard
 import com.jinsupark.helpumta.ui.screen.home.components.MonthGrass

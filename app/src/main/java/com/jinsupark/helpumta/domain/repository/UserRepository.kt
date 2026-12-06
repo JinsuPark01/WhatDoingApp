@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.domain.repository
 
-import com.jinsupark.helpumta.domain.model.MemberProfile
+import com.jinsupark.helpumta.domain.model.user.MemberProfile
 
 interface UserRepository {
     // 있으면 갱신, 없으면 생성 (createdAt은 최초 생성 시만)

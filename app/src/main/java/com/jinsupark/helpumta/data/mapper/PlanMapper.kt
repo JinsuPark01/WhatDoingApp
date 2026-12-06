@@ -1,11 +1,11 @@
 package com.jinsupark.helpumta.data.mapper
 
 import com.google.firebase.firestore.DocumentSnapshot
-import com.jinsupark.helpumta.domain.model.PlanBlock
-import com.jinsupark.helpumta.domain.model.PlanDay
-import com.jinsupark.helpumta.domain.model.PlanItem
-import com.jinsupark.helpumta.domain.model.PlanItemKind
-import com.jinsupark.helpumta.domain.model.WeeklyPlan
+import com.jinsupark.helpumta.domain.model.plan.PlanBlock
+import com.jinsupark.helpumta.domain.model.plan.PlanDay
+import com.jinsupark.helpumta.domain.model.plan.PlanItem
+import com.jinsupark.helpumta.domain.model.plan.PlanItemKind
+import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 
 fun DocumentSnapshot.toWeeklyPlan(): WeeklyPlan? {
     if (!exists()) return null

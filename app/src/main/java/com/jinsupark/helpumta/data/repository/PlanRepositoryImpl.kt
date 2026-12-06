@@ -5,7 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.jinsupark.helpumta.data.mapper.toFirestoreMap
 import com.jinsupark.helpumta.data.mapper.toWeeklyPlan
-import com.jinsupark.helpumta.domain.model.WeeklyPlan
+import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 import com.jinsupark.helpumta.domain.repository.PlanRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await

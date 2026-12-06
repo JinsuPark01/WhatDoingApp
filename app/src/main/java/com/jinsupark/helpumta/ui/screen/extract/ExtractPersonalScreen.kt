@@ -28,11 +28,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.jinsupark.helpumta.domain.model.ExtractPalette
-import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
-import com.jinsupark.helpumta.domain.model.ExtractPersonalTemplate
-import com.jinsupark.helpumta.domain.model.ExtractRatio
-import com.jinsupark.helpumta.domain.model.ExtractTemplate
+import com.jinsupark.helpumta.domain.model.extract.ExtractPalette
+import com.jinsupark.helpumta.domain.model.extract.ExtractPersonalStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractPersonalTemplate
+import com.jinsupark.helpumta.domain.model.extract.ExtractRatio
+import com.jinsupark.helpumta.domain.model.extract.ExtractTemplate
 import com.jinsupark.helpumta.ui.components.PillChip
 import com.jinsupark.helpumta.ui.screen.extract.components.CardActionButtons
 import com.jinsupark.helpumta.ui.screen.extract.components.ControlRow

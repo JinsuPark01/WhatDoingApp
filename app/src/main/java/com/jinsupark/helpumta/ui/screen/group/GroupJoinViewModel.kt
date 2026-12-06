@@ -2,9 +2,9 @@ package com.jinsupark.helpumta.ui.screen.group
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jinsupark.helpumta.domain.usecase.GetGroupDetailUseCase
-import com.jinsupark.helpumta.domain.usecase.GetGroupsUseCase
-import com.jinsupark.helpumta.domain.usecase.JoinGroupUseCase
+import com.jinsupark.helpumta.domain.usecase.group.GetGroupDetailUseCase
+import com.jinsupark.helpumta.domain.usecase.group.GetGroupsUseCase
+import com.jinsupark.helpumta.domain.usecase.group.JoinGroupUseCase
 import com.jinsupark.helpumta.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow

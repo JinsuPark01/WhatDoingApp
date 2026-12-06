@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.ui.util
 
-import com.jinsupark.helpumta.domain.model.PlanItem
-import com.jinsupark.helpumta.domain.model.PlanItemKind
+import com.jinsupark.helpumta.domain.model.plan.PlanItem
+import com.jinsupark.helpumta.domain.model.plan.PlanItemKind
 
 internal val WEEKDAY_SHORT = listOf("월", "화", "수", "목", "금", "토", "일")
 internal val WEEKDAY_FULL = listOf("월요일", "화요일", "수요일", "목요일", "금요일", "토요일", "일요일")

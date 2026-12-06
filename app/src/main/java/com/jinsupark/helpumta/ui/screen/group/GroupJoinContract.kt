@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.ui.screen.group
 
-import com.jinsupark.helpumta.domain.model.Group
+import com.jinsupark.helpumta.domain.model.group.Group
 
 object GroupJoinContract {
 

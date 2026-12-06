@@ -1,9 +1,9 @@
 package com.jinsupark.helpumta.widget
 
-import com.jinsupark.helpumta.domain.usecase.GetCurrentUserIdUseCase
-import com.jinsupark.helpumta.domain.usecase.GetGroupsUseCase
-import com.jinsupark.helpumta.domain.usecase.GetMyRecordDatesUseCase
-import com.jinsupark.helpumta.domain.usecase.GetRecordsByGroupUseCase
+import com.jinsupark.helpumta.domain.usecase.auth.GetCurrentUserIdUseCase
+import com.jinsupark.helpumta.domain.usecase.group.GetGroupsUseCase
+import com.jinsupark.helpumta.domain.usecase.record.GetMyRecordDatesUseCase
+import com.jinsupark.helpumta.domain.usecase.record.GetRecordsByGroupUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent

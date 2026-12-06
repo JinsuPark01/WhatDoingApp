@@ -40,9 +40,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.jinsupark.helpumta.BuildConfig
 import com.jinsupark.helpumta.data.auth.GoogleAuthClient
-import com.jinsupark.helpumta.domain.model.AuthProvider
-import com.jinsupark.helpumta.domain.model.HomeLayout
-import com.jinsupark.helpumta.domain.model.UserPolicy
+import com.jinsupark.helpumta.domain.model.auth.AuthProvider
+import com.jinsupark.helpumta.domain.model.settings.HomeLayout
+import com.jinsupark.helpumta.domain.model.user.UserPolicy
 import com.jinsupark.helpumta.ui.components.FormField
 import com.jinsupark.helpumta.ui.screen.auth.components.AuthTextField
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme

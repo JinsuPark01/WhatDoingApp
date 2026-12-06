@@ -21,7 +21,7 @@ import com.jinsupark.helpumta.ui.screen.group.GroupJoinScreen
 import com.jinsupark.helpumta.ui.screen.home.HomeScreen
 import com.jinsupark.helpumta.ui.screen.mypage.MyPageScreen
 import com.jinsupark.helpumta.ui.screen.plan.PlannerScreen
-import com.jinsupark.helpumta.ui.screen.planimport.PlanImportScreen
+import com.jinsupark.helpumta.ui.screen.plan.PlanImportScreen
 import com.jinsupark.helpumta.ui.screen.record.RecordScreen
 
 @Composable

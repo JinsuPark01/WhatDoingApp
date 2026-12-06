@@ -26,9 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.jinsupark.helpumta.domain.model.PlanBlock
-import com.jinsupark.helpumta.domain.model.PlanItem
-import com.jinsupark.helpumta.domain.model.TodayPlan
+import com.jinsupark.helpumta.domain.model.plan.PlanBlock
+import com.jinsupark.helpumta.domain.model.plan.PlanItem
+import com.jinsupark.helpumta.domain.model.plan.TodayPlan
 import com.jinsupark.helpumta.ui.util.detailText
 
 /**

@@ -11,7 +11,7 @@ import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.storage.storageMetadata
 import com.jinsupark.helpumta.data.util.ImageCleaner
 import com.jinsupark.helpumta.data.util.ImageCompressor
-import com.jinsupark.helpumta.domain.model.MemberProfile
+import com.jinsupark.helpumta.domain.model.user.MemberProfile
 import com.jinsupark.helpumta.domain.repository.UserRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await

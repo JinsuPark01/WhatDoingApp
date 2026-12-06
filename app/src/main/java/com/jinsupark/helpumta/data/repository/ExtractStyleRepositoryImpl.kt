@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.data.repository
 
 import com.jinsupark.helpumta.data.local.ExtractStyleDataStore
-import com.jinsupark.helpumta.domain.model.ExtractStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractStyle
 import com.jinsupark.helpumta.domain.repository.ExtractStyleRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject

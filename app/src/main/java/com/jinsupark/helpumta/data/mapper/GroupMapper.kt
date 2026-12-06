@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.data.mapper
 
-import com.jinsupark.helpumta.domain.model.Group
-import com.jinsupark.helpumta.domain.model.GroupPolicy
+import com.jinsupark.helpumta.domain.model.group.Group
+import com.jinsupark.helpumta.domain.model.group.GroupPolicy
 import com.google.firebase.firestore.DocumentSnapshot
 
 fun DocumentSnapshot.toGroup(): Group? {

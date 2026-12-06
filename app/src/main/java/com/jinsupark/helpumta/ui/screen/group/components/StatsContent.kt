@@ -16,9 +16,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.jinsupark.helpumta.domain.model.GoalProgress
-import com.jinsupark.helpumta.domain.model.GroupStats
-import com.jinsupark.helpumta.domain.model.MemberStat
+import com.jinsupark.helpumta.domain.model.group.GoalProgress
+import com.jinsupark.helpumta.domain.model.group.GroupStats
+import com.jinsupark.helpumta.domain.model.group.MemberStat
 
 @Composable
 fun StatsContent(

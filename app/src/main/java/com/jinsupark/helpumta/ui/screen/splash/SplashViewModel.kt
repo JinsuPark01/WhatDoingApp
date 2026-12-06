@@ -2,9 +2,9 @@ package com.jinsupark.helpumta.ui.screen.splash
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jinsupark.helpumta.domain.usecase.CheckAgeVerifiedUseCase
-import com.jinsupark.helpumta.domain.usecase.CheckAuthStateUseCase
-import com.jinsupark.helpumta.domain.usecase.SaveUserUseCase
+import com.jinsupark.helpumta.domain.usecase.auth.CheckAgeVerifiedUseCase
+import com.jinsupark.helpumta.domain.usecase.auth.CheckAuthStateUseCase
+import com.jinsupark.helpumta.domain.usecase.user.SaveUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

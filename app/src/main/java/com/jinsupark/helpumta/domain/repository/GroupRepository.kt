@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.domain.repository
 
-import com.jinsupark.helpumta.domain.model.Group
+import com.jinsupark.helpumta.domain.model.group.Group
 
 interface GroupRepository {
     suspend fun getGroups(userId: String): Result<List<Group>>

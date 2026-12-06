@@ -32,11 +32,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.jinsupark.helpumta.R
-import com.jinsupark.helpumta.domain.model.ExtractColor
-import com.jinsupark.helpumta.domain.model.ExtractRatio
-import com.jinsupark.helpumta.domain.model.ExtractSlot
-import com.jinsupark.helpumta.domain.model.ExtractStyle
-import com.jinsupark.helpumta.domain.model.ExtractTemplate
+import com.jinsupark.helpumta.domain.model.extract.ExtractColor
+import com.jinsupark.helpumta.domain.model.extract.ExtractRatio
+import com.jinsupark.helpumta.domain.model.extract.ExtractSlot
+import com.jinsupark.helpumta.domain.model.extract.ExtractStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractTemplate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

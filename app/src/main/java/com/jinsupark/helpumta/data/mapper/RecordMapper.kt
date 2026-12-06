@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.data.mapper
 
-import com.jinsupark.helpumta.domain.model.Reaction
-import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.domain.model.record.Reaction
+import com.jinsupark.helpumta.domain.model.record.WorkoutRecord
 import com.google.firebase.firestore.DocumentSnapshot
 
 fun DocumentSnapshot.toWorkoutRecord(): WorkoutRecord? {

@@ -1,9 +1,9 @@
 package com.jinsupark.helpumta.ui.screen.home
 
-import com.jinsupark.helpumta.domain.model.GroupToday
-import com.jinsupark.helpumta.domain.model.HomeLayout
-import com.jinsupark.helpumta.domain.model.MonthActivity
-import com.jinsupark.helpumta.domain.model.TodayPlan
+import com.jinsupark.helpumta.domain.model.group.GroupToday
+import com.jinsupark.helpumta.domain.model.settings.HomeLayout
+import com.jinsupark.helpumta.domain.model.record.MonthActivity
+import com.jinsupark.helpumta.domain.model.plan.TodayPlan
 
 object HomeContract {
 

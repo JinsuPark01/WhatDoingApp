@@ -10,9 +10,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.jinsupark.helpumta.domain.model.PlanItem
-import com.jinsupark.helpumta.domain.model.PlanItemKind
-import com.jinsupark.helpumta.domain.model.PlanPolicy
+import com.jinsupark.helpumta.domain.model.plan.PlanItem
+import com.jinsupark.helpumta.domain.model.plan.PlanItemKind
+import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
 import com.jinsupark.helpumta.ui.components.PillChip
 import com.jinsupark.helpumta.ui.util.formatNumber
 import com.jinsupark.helpumta.ui.util.label

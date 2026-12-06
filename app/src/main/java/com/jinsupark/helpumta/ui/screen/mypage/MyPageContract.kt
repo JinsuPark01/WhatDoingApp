@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.ui.screen.mypage
 
-import com.jinsupark.helpumta.domain.model.AuthProvider
-import com.jinsupark.helpumta.domain.model.HomeLayout
+import com.jinsupark.helpumta.domain.model.auth.AuthProvider
+import com.jinsupark.helpumta.domain.model.settings.HomeLayout
 
 object MyPageContract {
 

@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.domain.repository
 
-import com.jinsupark.helpumta.domain.model.HomeLayout
+import com.jinsupark.helpumta.domain.model.settings.HomeLayout
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {

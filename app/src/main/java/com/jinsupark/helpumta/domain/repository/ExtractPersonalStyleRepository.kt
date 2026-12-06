@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.domain.repository
 
-import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractPersonalStyle
 import kotlinx.coroutines.flow.Flow
 
 interface ExtractPersonalStyleRepository {

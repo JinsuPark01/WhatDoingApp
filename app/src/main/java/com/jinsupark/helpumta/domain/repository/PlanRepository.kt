@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.domain.repository
 
-import com.jinsupark.helpumta.domain.model.WeeklyPlan
+import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 
 interface PlanRepository {
     /** 계획을 만든 적 없으면 null */

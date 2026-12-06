@@ -14,7 +14,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.jinsupark.helpumta.MainActivity
 import com.jinsupark.helpumta.R
-import com.jinsupark.helpumta.domain.usecase.RegisterFcmTokenUseCase
+import com.jinsupark.helpumta.domain.usecase.user.RegisterFcmTokenUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

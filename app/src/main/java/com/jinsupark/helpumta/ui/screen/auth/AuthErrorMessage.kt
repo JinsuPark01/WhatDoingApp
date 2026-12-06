@@ -1,6 +1,6 @@
 package com.jinsupark.helpumta.ui.screen.auth
 
-import com.jinsupark.helpumta.domain.model.AuthError
+import com.jinsupark.helpumta.domain.model.auth.AuthError
 
 fun AuthError.toMessage(): String = when (this) {
     AuthError.INVALID_CREDENTIAL   -> "이메일 또는 비밀번호가 올바르지 않습니다"

@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.data.local
 
-import com.jinsupark.helpumta.domain.model.ExtractColor
-import com.jinsupark.helpumta.domain.model.ExtractPalette
+import com.jinsupark.helpumta.domain.model.extract.ExtractColor
+import com.jinsupark.helpumta.domain.model.extract.ExtractPalette
 
 // 팔레트 저장 형식 "BLACK:WHITE" (배경:글씨) — 그룹 추출·개인 카드 DataStore가 같이 쓴다
 internal object ExtractPaletteCodec {

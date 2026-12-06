@@ -1,7 +1,7 @@
 package com.jinsupark.helpumta.domain.repository
 
-import com.jinsupark.helpumta.domain.model.Reaction
-import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.domain.model.record.Reaction
+import com.jinsupark.helpumta.domain.model.record.WorkoutRecord
 
 interface RecordRepository {
     suspend fun getRecordsByGroup(

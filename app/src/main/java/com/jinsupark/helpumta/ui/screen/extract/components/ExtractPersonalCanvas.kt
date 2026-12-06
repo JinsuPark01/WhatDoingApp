@@ -29,12 +29,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.jinsupark.helpumta.domain.model.ExtractColor
-import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
-import com.jinsupark.helpumta.domain.model.ExtractPersonalTemplate
-import com.jinsupark.helpumta.domain.model.ExtractRatio
-import com.jinsupark.helpumta.domain.model.ExtractTemplate
-import com.jinsupark.helpumta.domain.model.MonthActivity
+import com.jinsupark.helpumta.domain.model.extract.ExtractColor
+import com.jinsupark.helpumta.domain.model.extract.ExtractPersonalStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractPersonalTemplate
+import com.jinsupark.helpumta.domain.model.extract.ExtractRatio
+import com.jinsupark.helpumta.domain.model.extract.ExtractTemplate
+import com.jinsupark.helpumta.domain.model.record.MonthActivity
 
 // 저장되어 밖으로 나가는 이미지라 앱 테마를 따르지 않는다.
 // 360dp 고정 폭으로 그리고 미리보기만 축소한다 (360dp × 밀도 3.0 ≈ 1080px).

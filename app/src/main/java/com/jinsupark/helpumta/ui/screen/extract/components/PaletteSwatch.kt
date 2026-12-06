@@ -18,8 +18,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jinsupark.helpumta.domain.model.ExtractPalette
-import com.jinsupark.helpumta.domain.model.ExtractTemplate
+import com.jinsupark.helpumta.domain.model.extract.ExtractPalette
+import com.jinsupark.helpumta.domain.model.extract.ExtractTemplate
 
 /**
  * 색 조합 하나 = 동그라미 하나. 배경색을 채우고 "가"를 글씨색으로.

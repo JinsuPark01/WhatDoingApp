@@ -2,13 +2,13 @@ package com.jinsupark.helpumta.ui.screen.record
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jinsupark.helpumta.domain.model.WorkoutPolicy
-import com.jinsupark.helpumta.domain.usecase.AddRecentWorkoutTypeUseCase
-import com.jinsupark.helpumta.domain.usecase.CreateRecordUseCase
-import com.jinsupark.helpumta.domain.usecase.GetRecentWorkoutTypesUseCase
-import com.jinsupark.helpumta.domain.usecase.GetRecordByIdUseCase
-import com.jinsupark.helpumta.domain.usecase.GetTodayPlanUseCase
-import com.jinsupark.helpumta.domain.usecase.UpdateRecordUseCase
+import com.jinsupark.helpumta.domain.model.record.WorkoutPolicy
+import com.jinsupark.helpumta.domain.usecase.record.AddRecentWorkoutTypeUseCase
+import com.jinsupark.helpumta.domain.usecase.record.CreateRecordUseCase
+import com.jinsupark.helpumta.domain.usecase.record.GetRecentWorkoutTypesUseCase
+import com.jinsupark.helpumta.domain.usecase.record.GetRecordByIdUseCase
+import com.jinsupark.helpumta.domain.usecase.plan.GetTodayPlanUseCase
+import com.jinsupark.helpumta.domain.usecase.record.UpdateRecordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

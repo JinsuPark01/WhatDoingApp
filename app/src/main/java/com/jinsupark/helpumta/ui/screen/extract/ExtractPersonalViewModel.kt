@@ -4,11 +4,11 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jinsupark.helpumta.data.util.ImageSaver
-import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
-import com.jinsupark.helpumta.domain.model.MonthActivity
-import com.jinsupark.helpumta.domain.usecase.GetExtractPersonalStyleUseCase
-import com.jinsupark.helpumta.domain.usecase.GetMonthActivityUseCase
-import com.jinsupark.helpumta.domain.usecase.SaveExtractPersonalStyleUseCase
+import com.jinsupark.helpumta.domain.model.extract.ExtractPersonalStyle
+import com.jinsupark.helpumta.domain.model.record.MonthActivity
+import com.jinsupark.helpumta.domain.usecase.extract.GetExtractPersonalStyleUseCase
+import com.jinsupark.helpumta.domain.usecase.record.GetMonthActivityUseCase
+import com.jinsupark.helpumta.domain.usecase.extract.SaveExtractPersonalStyleUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -19,11 +19,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jinsupark.helpumta.domain.model.ExtractPalette
-import com.jinsupark.helpumta.domain.model.ExtractRatio
-import com.jinsupark.helpumta.domain.model.ExtractSlot
-import com.jinsupark.helpumta.domain.model.ExtractStyle
-import com.jinsupark.helpumta.domain.model.ExtractTemplate
+import com.jinsupark.helpumta.domain.model.extract.ExtractPalette
+import com.jinsupark.helpumta.domain.model.extract.ExtractRatio
+import com.jinsupark.helpumta.domain.model.extract.ExtractSlot
+import com.jinsupark.helpumta.domain.model.extract.ExtractStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractTemplate
 import com.jinsupark.helpumta.ui.components.PillChip
 import com.jinsupark.helpumta.ui.screen.extract.components.CardActionButtons
 import com.jinsupark.helpumta.ui.screen.extract.components.ControlRow

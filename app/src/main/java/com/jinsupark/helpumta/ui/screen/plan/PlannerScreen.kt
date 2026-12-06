@@ -29,10 +29,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jinsupark.helpumta.domain.model.PlanBlock
-import com.jinsupark.helpumta.domain.model.PlanItem
-import com.jinsupark.helpumta.domain.model.PlanPolicy
-import com.jinsupark.helpumta.domain.model.WeeklyPlan
+import com.jinsupark.helpumta.domain.model.plan.PlanBlock
+import com.jinsupark.helpumta.domain.model.plan.PlanItem
+import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
+import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 import com.jinsupark.helpumta.ui.components.AppMenu
 import com.jinsupark.helpumta.ui.components.AppMenuItem
 import com.jinsupark.helpumta.ui.screen.plan.components.BlockTitleSheet

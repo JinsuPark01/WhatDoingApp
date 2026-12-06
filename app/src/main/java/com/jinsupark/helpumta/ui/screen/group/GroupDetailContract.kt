@@ -1,10 +1,10 @@
 package com.jinsupark.helpumta.ui.screen.group
 
-import com.jinsupark.helpumta.domain.model.Group
-import com.jinsupark.helpumta.domain.model.GroupStats
-import com.jinsupark.helpumta.domain.model.MemberProfile
-import com.jinsupark.helpumta.domain.model.Reaction
-import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.domain.model.group.Group
+import com.jinsupark.helpumta.domain.model.group.GroupStats
+import com.jinsupark.helpumta.domain.model.user.MemberProfile
+import com.jinsupark.helpumta.domain.model.record.Reaction
+import com.jinsupark.helpumta.domain.model.record.WorkoutRecord
 
 object GroupDetailContract {
 

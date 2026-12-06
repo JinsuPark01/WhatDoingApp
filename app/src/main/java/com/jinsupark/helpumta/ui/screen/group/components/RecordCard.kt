@@ -35,8 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.jinsupark.helpumta.domain.model.Reaction
-import com.jinsupark.helpumta.domain.model.WorkoutRecord
+import com.jinsupark.helpumta.domain.model.record.Reaction
+import com.jinsupark.helpumta.domain.model.record.WorkoutRecord
 import com.jinsupark.helpumta.ui.components.AppMenu
 import com.jinsupark.helpumta.ui.components.AppMenuItem
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme

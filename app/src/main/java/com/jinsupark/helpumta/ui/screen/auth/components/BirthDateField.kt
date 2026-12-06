@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.jinsupark.helpumta.domain.model.BirthDate
+import com.jinsupark.helpumta.domain.model.auth.BirthDate
 
 @Composable
 fun BirthDateField(

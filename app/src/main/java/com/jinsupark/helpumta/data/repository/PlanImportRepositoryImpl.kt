@@ -4,9 +4,9 @@ import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.FirebaseFunctionsException.Code
 import com.jinsupark.helpumta.data.mapper.toImportedPlan
-import com.jinsupark.helpumta.domain.model.ImportedPlan
-import com.jinsupark.helpumta.domain.model.PlanImportException
-import com.jinsupark.helpumta.domain.model.PlanImportException.Reason
+import com.jinsupark.helpumta.domain.model.plan.ImportedPlan
+import com.jinsupark.helpumta.domain.model.plan.PlanImportException
+import com.jinsupark.helpumta.domain.model.plan.PlanImportException.Reason
 import com.jinsupark.helpumta.domain.repository.PlanImportRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await

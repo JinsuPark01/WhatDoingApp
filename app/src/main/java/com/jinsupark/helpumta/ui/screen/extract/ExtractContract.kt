@@ -2,8 +2,8 @@ package com.jinsupark.helpumta.ui.screen.extract
 
 import android.graphics.Bitmap
 import android.net.Uri
-import com.jinsupark.helpumta.domain.model.ExtractSlot
-import com.jinsupark.helpumta.domain.model.ExtractStyle
+import com.jinsupark.helpumta.domain.model.extract.ExtractSlot
+import com.jinsupark.helpumta.domain.model.extract.ExtractStyle
 
 object ExtractContract {
 

@@ -2,12 +2,12 @@ package com.jinsupark.helpumta.ui.screen.plan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jinsupark.helpumta.domain.model.PlanBlock
-import com.jinsupark.helpumta.domain.model.PlanDay
-import com.jinsupark.helpumta.domain.model.PlanPolicy
-import com.jinsupark.helpumta.domain.model.WeeklyPlan
-import com.jinsupark.helpumta.domain.usecase.GetWeeklyPlanUseCase
-import com.jinsupark.helpumta.domain.usecase.SaveWeeklyPlanUseCase
+import com.jinsupark.helpumta.domain.model.plan.PlanBlock
+import com.jinsupark.helpumta.domain.model.plan.PlanDay
+import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
+import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
+import com.jinsupark.helpumta.domain.usecase.plan.GetWeeklyPlanUseCase
+import com.jinsupark.helpumta.domain.usecase.plan.SaveWeeklyPlanUseCase
 import com.jinsupark.helpumta.domain.util.DayKeys
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow

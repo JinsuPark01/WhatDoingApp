@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.jinsupark.helpumta.domain.model.GroupPolicy
+import com.jinsupark.helpumta.domain.model.group.GroupPolicy
 import kotlinx.coroutines.launch
 
 /**

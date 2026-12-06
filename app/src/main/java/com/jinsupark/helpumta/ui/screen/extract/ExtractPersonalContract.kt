@@ -2,8 +2,8 @@ package com.jinsupark.helpumta.ui.screen.extract
 
 import android.graphics.Bitmap
 import android.net.Uri
-import com.jinsupark.helpumta.domain.model.ExtractPersonalStyle
-import com.jinsupark.helpumta.domain.model.MonthActivity
+import com.jinsupark.helpumta.domain.model.extract.ExtractPersonalStyle
+import com.jinsupark.helpumta.domain.model.record.MonthActivity
 
 object ExtractPersonalContract {
 
