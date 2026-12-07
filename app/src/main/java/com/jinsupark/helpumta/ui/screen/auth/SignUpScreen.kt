@@ -19,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.ui.screen.auth.components.AuthTextField
 import com.jinsupark.helpumta.ui.screen.auth.components.BirthDateField
+import com.jinsupark.helpumta.ui.screen.auth.components.PolicyLinks
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
 
 @Composable
@@ -161,6 +162,8 @@ private fun SignUpContent(
                     Text("가입하기", style = MaterialTheme.typography.labelLarge)
                 }
             }
+
+            PolicyLinks(modifier = Modifier.fillMaxWidth())
         }
     }
 }

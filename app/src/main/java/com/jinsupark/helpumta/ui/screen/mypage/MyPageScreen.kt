@@ -46,10 +46,9 @@ import com.jinsupark.helpumta.domain.model.user.UserPolicy
 import com.jinsupark.helpumta.ui.components.FormField
 import com.jinsupark.helpumta.ui.screen.auth.components.AuthTextField
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
+import com.jinsupark.helpumta.ui.util.PolicyUrls
 import com.jinsupark.helpumta.ui.util.openAppNotificationSettings
 import kotlinx.coroutines.launch
-
-private const val PRIVACY_URL = "https://jinsupark01.github.io/helpumta-policy/privacy.html"
 
 @Composable
 fun MyPageScreen(
@@ -132,8 +131,8 @@ fun MyPageScreen(
         onLogoutClick = { showLogoutDialog = true },
         onDeleteClick = { showDeleteDialog = true },
         onNotificationClick = { context.openAppNotificationSettings() },
-        onPrivacyClick = {
-            context.startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_URL.toUri()))
+        onOpenUrl = { url ->
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         },
         onNavigateBack = onNavigateBack,
         onChangeHomeLayout = { layout ->
@@ -295,7 +294,7 @@ private fun MyPageContent(
     onLogoutClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onNotificationClick: () -> Unit,
-    onPrivacyClick: () -> Unit,
+    onOpenUrl: (String) -> Unit,
     onNavigateBack: () -> Unit,
     onChangeHomeLayout: (HomeLayout) -> Unit
 ) {
@@ -400,15 +399,15 @@ private fun MyPageContent(
             SectionLabel("정보")
 
             SettingRow(
+                title = "이용약관",
+                onClick = { onOpenUrl(PolicyUrls.TERMS) },
+                trailing = { ExternalLinkMark() }
+            )
+
+            SettingRow(
                 title = "개인정보처리방침",
-                onClick = onPrivacyClick,
-                trailing = {
-                    Text(
-                        text = "↗",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                onClick = { onOpenUrl(PolicyUrls.PRIVACY) },
+                trailing = { ExternalLinkMark() }
             )
 
             SettingRow(
@@ -423,6 +422,15 @@ private fun MyPageContent(
             )
         }
     }
+}
+
+@Composable
+private fun ExternalLinkMark() {
+    Text(
+        text = "↗",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -445,7 +453,6 @@ private fun ProfileHeader(
             .padding(top = 28.dp, bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // ── 아바타 + 연필 배지
         Box {
             Box(
                 modifier = Modifier
@@ -533,7 +540,6 @@ private fun ProfileHeader(
 
         Spacer(Modifier.height(12.dp))
 
-        // ── 닉네임 + 연필
         // 왼쪽에 아이콘 폭만큼 빈 공간을 둬서 이름이 화면 가운데에 오게 한다
         Row(
             modifier = Modifier
@@ -572,7 +578,7 @@ private fun SectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
-        // 연한 회색에서 본문 색으로. 작지만 또렷해야 "라벨"로 읽힌다.
+        // 작지만 또렷해야 "라벨"로 읽혀서 회색이 아니라 본문 색을 쓴다
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 10.dp)
     )
@@ -641,7 +647,7 @@ private fun MyPageContentPreview() {
             onLogoutClick = {},
             onDeleteClick = {},
             onNotificationClick = {},
-            onPrivacyClick = {},
+            onOpenUrl = {},
             onNavigateBack = {},
             onChangeHomeLayout = {}
         )
@@ -665,7 +671,7 @@ private fun MyPageContentNotificationOffPreview() {
             onLogoutClick = {},
             onDeleteClick = {},
             onNotificationClick = {},
-            onPrivacyClick = {},
+            onOpenUrl = {},
             onNavigateBack = {},
             onChangeHomeLayout = {}
         )

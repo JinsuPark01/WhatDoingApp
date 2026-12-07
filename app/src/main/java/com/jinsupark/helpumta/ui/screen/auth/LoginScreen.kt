@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.R
 import com.jinsupark.helpumta.data.auth.GoogleAuthClient
 import com.jinsupark.helpumta.ui.screen.auth.components.AuthTextField
+import com.jinsupark.helpumta.ui.screen.auth.components.PolicyLinks
 import com.jinsupark.helpumta.ui.theme.HelpumtaTheme
 import kotlinx.coroutines.launch
 
@@ -210,6 +211,10 @@ private fun LoginContent(
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
+
+            Spacer(Modifier.height(4.dp))
+
+            PolicyLinks()
         }
     }
 }
