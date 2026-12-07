@@ -5,7 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.jinsupark.helpumta.domain.model.plan.PlanImportException
 import com.jinsupark.helpumta.domain.model.plan.PlanImportException.Reason
 import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
+import com.jinsupark.helpumta.domain.model.plan.PlanReport
+import com.jinsupark.helpumta.domain.model.plan.PlanReportPolicy
 import com.jinsupark.helpumta.domain.usecase.plan.GetWeeklyPlanUseCase
+import com.jinsupark.helpumta.domain.usecase.plan.ReportPlanImportUseCase
 import com.jinsupark.helpumta.domain.usecase.plan.SaveWeeklyPlanUseCase
 import com.jinsupark.helpumta.domain.usecase.plan.StructurePlanTextUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +24,8 @@ import javax.inject.Inject
 class PlanImportViewModel @Inject constructor(
     private val structurePlanTextUseCase: StructurePlanTextUseCase,
     private val getWeeklyPlanUseCase: GetWeeklyPlanUseCase,
-    private val saveWeeklyPlanUseCase: SaveWeeklyPlanUseCase
+    private val saveWeeklyPlanUseCase: SaveWeeklyPlanUseCase,
+    private val reportPlanImportUseCase: ReportPlanImportUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlanImportContract.UiState())
@@ -41,6 +45,15 @@ class PlanImportViewModel @Inject constructor(
             PlanImportContract.Intent.Structure -> structure()
             PlanImportContract.Intent.BackToInput -> _uiState.update { it.copy(preview = null) }
             PlanImportContract.Intent.Apply -> apply()
+            PlanImportContract.Intent.OpenReport ->
+                _uiState.update { it.copy(isReportSheetOpen = true) }
+            PlanImportContract.Intent.DismissReport ->
+                _uiState.update { it.copy(isReportSheetOpen = false) }
+            is PlanImportContract.Intent.SelectReportReason ->
+                _uiState.update { it.copy(reportReason = intent.reason) }
+            is PlanImportContract.Intent.UpdateReportMemo ->
+                _uiState.update { it.copy(reportMemo = intent.memo.take(PlanReportPolicy.MAX_MEMO_LENGTH)) }
+            PlanImportContract.Intent.SubmitReport -> submitReport()
         }
     }
 
@@ -63,7 +76,16 @@ class PlanImportViewModel @Inject constructor(
         viewModelScope.launch {
             structurePlanTextUseCase(state.text).fold(
                 onSuccess = { imported ->
-                    _uiState.update { it.copy(isStructuring = false, preview = imported) }
+                    // 새 결과마다 의견도 새로 보낼 수 있게 초기화
+                    _uiState.update {
+                        it.copy(
+                            isStructuring = false,
+                            preview = imported,
+                            reportReason = null,
+                            reportMemo = "",
+                            isReported = false
+                        )
+                    }
                 },
                 onFailure = { e ->
                     _uiState.update { it.copy(isStructuring = false) }
@@ -88,6 +110,35 @@ class PlanImportViewModel @Inject constructor(
                 onFailure = {
                     _uiState.update { it.copy(isApplying = false) }
                     _sideEffect.emit(PlanImportContract.SideEffect.ShowToast("적용하지 못했어요. 다시 시도해주세요."))
+                }
+            )
+        }
+    }
+
+    private fun submitReport() {
+        val state = _uiState.value
+        val preview = state.preview ?: return
+        val reason = state.reportReason ?: return
+        if (state.isReporting || state.isReported) return
+
+        _uiState.update { it.copy(isReporting = true) }
+        viewModelScope.launch {
+            val report = PlanReport(
+                inputText = state.text,
+                result = preview,
+                reason = reason,
+                memo = state.reportMemo.trim()
+            )
+            reportPlanImportUseCase(report).fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(isReporting = false, isReported = true, isReportSheetOpen = false)
+                    }
+                    _sideEffect.emit(PlanImportContract.SideEffect.ShowToast("알려줘서 고마워요. 더 잘 정리하도록 참고할게요."))
+                },
+                onFailure = {
+                    _uiState.update { it.copy(isReporting = false) }
+                    _sideEffect.emit(PlanImportContract.SideEffect.ShowToast("보내지 못했어요. 다시 시도해주세요."))
                 }
             )
         }

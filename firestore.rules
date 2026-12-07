@@ -63,6 +63,21 @@ service cloud.firestore {
       }
     }
 
+    // AI 정리 결과 의견 — 보내기만 하고 읽기는 콘솔·서버만. 원문이 들어 있어 탈퇴 시 서버가 지운다
+    match /aiReports/{reportId} {
+      allow create: if isSignedIn()
+                    && request.resource.data.keys().hasOnly(['uid', 'reason', 'memo', 'inputText', 'outputText', 'createdAt'])
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.reason in ['MISSING_ITEM', 'WRONG_VALUE', 'NOT_A_PLAN', 'INAPPROPRIATE', 'OTHER']
+                    && request.resource.data.memo is string
+                    && request.resource.data.memo.size() <= 200
+                    && request.resource.data.inputText is string
+                    && request.resource.data.inputText.size() <= 4000
+                    && request.resource.data.outputText is string
+                    && request.resource.data.outputText.size() <= 20000
+                    && request.resource.data.createdAt is int;
+    }
+
     // groups
     match /groups/{groupId} {
 

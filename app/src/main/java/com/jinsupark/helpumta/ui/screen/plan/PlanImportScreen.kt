@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.domain.model.plan.ImportedPlan
 import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
 import com.jinsupark.helpumta.ui.screen.plan.components.PlanPreviewList
+import com.jinsupark.helpumta.ui.screen.plan.components.PlanReportSheet
 
 // 형식을 강제하지 않는다 — 어떤 답이 와도 서버가 정리하므로 사용자가 채울 빈칸만 준다
 private const val ASK_AI_PROMPT = """아래 정보에 맞춰 일주일 운동 계획을 짜줘.
@@ -100,6 +102,8 @@ fun PlanImportScreen(
             PreviewContent(
                 preview = preview,
                 isApplying = uiState.isApplying,
+                isReported = uiState.isReported,
+                onReport = { viewModel.handleIntent(PlanImportContract.Intent.OpenReport) },
                 onEdit = { viewModel.handleIntent(PlanImportContract.Intent.BackToInput) },
                 onApply = {
                     if (uiState.hasExistingPlan) showReplaceDialog = true
@@ -108,6 +112,18 @@ fun PlanImportScreen(
                 modifier = Modifier.padding(paddingValues)
             )
         }
+    }
+
+    if (uiState.isReportSheetOpen) {
+        PlanReportSheet(
+            selectedReason = uiState.reportReason,
+            memo = uiState.reportMemo,
+            isSubmitting = uiState.isReporting,
+            onSelectReason = { viewModel.handleIntent(PlanImportContract.Intent.SelectReportReason(it)) },
+            onMemoChange = { viewModel.handleIntent(PlanImportContract.Intent.UpdateReportMemo(it)) },
+            onSubmit = { viewModel.handleIntent(PlanImportContract.Intent.SubmitReport) },
+            onDismiss = { viewModel.handleIntent(PlanImportContract.Intent.DismissReport) }
+        )
     }
 
     if (showReplaceDialog) {
@@ -236,6 +252,8 @@ private fun InputContent(
 private fun PreviewContent(
     preview: ImportedPlan,
     isApplying: Boolean,
+    isReported: Boolean,
+    onReport: () -> Unit,
     onEdit: () -> Unit,
     onApply: () -> Unit,
     modifier: Modifier = Modifier
@@ -248,10 +266,16 @@ private fun PreviewContent(
                 .fillMaxWidth()
         )
 
+        ReportRow(
+            isReported = isReported,
+            enabled = !isApplying,
+            onReport = onReport
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             OutlinedButton(
@@ -281,6 +305,44 @@ private fun PreviewContent(
                 } else {
                     Text("플래너에 적용", style = MaterialTheme.typography.labelLarge)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportRow(
+    isReported: Boolean,
+    enabled: Boolean,
+    onReport: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (isReported) {
+            // TextButton과 높이를 맞춰야 보낸 뒤 아래 버튼이 튀지 않는다
+            Box(
+                modifier = Modifier.heightIn(min = 40.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "알려줘서 고마워요",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            Text(
+                text = "정리가 이상한가요?",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = onReport, enabled = enabled) {
+                Text("알려주기", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
