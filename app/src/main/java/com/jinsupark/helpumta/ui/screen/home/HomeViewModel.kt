@@ -3,11 +3,12 @@ package com.jinsupark.helpumta.ui.screen.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jinsupark.helpumta.domain.usecase.group.GetGroupsWithTodayUseCase
-import com.jinsupark.helpumta.domain.usecase.settings.GetHomeLayoutUseCase
-import com.jinsupark.helpumta.domain.usecase.record.GetMonthActivityUseCase
 import com.jinsupark.helpumta.domain.usecase.plan.GetTodayPlanUseCase
-import com.jinsupark.helpumta.domain.usecase.user.RegisterFcmTokenUseCase
 import com.jinsupark.helpumta.domain.usecase.plan.SetPlanItemCheckedUseCase
+import com.jinsupark.helpumta.domain.usecase.record.GetMonthActivityUseCase
+import com.jinsupark.helpumta.domain.usecase.session.ObserveSessionUseCase
+import com.jinsupark.helpumta.domain.usecase.settings.GetHomeLayoutUseCase
+import com.jinsupark.helpumta.domain.usecase.user.RegisterFcmTokenUseCase
 import com.jinsupark.helpumta.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,6 +26,7 @@ class HomeViewModel @Inject constructor(
     private val getMonthActivityUseCase: GetMonthActivityUseCase,
     private val getTodayPlanUseCase: GetTodayPlanUseCase,
     private val setPlanItemCheckedUseCase: SetPlanItemCheckedUseCase,
+    private val observeSessionUseCase: ObserveSessionUseCase,
     private val registerFcmTokenUseCase: RegisterFcmTokenUseCase,
     private val widgetUpdater: WidgetUpdater
 ) : ViewModel() {
@@ -42,6 +44,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeHomeLayout()
+        observeSession()
         handleIntent(HomeContract.Intent.LoadGroups)
         registerFcmToken()
         refreshWidgets()
@@ -80,6 +83,14 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             getHomeLayoutUseCase().collect { layout ->
                 _uiState.update { it.copy(homeLayout = layout) }
+            }
+        }
+    }
+
+    private fun observeSession() {
+        viewModelScope.launch {
+            observeSessionUseCase().collect { session ->
+                _uiState.update { it.copy(activeSession = session) }
             }
         }
     }

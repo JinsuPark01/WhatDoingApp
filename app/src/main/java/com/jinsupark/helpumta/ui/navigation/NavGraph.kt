@@ -20,9 +20,11 @@ import com.jinsupark.helpumta.ui.screen.group.GroupDetailScreen
 import com.jinsupark.helpumta.ui.screen.group.GroupJoinScreen
 import com.jinsupark.helpumta.ui.screen.home.HomeScreen
 import com.jinsupark.helpumta.ui.screen.mypage.MyPageScreen
-import com.jinsupark.helpumta.ui.screen.plan.PlannerScreen
 import com.jinsupark.helpumta.ui.screen.plan.PlanImportScreen
+import com.jinsupark.helpumta.ui.screen.plan.PlannerScreen
 import com.jinsupark.helpumta.ui.screen.record.RecordScreen
+import com.jinsupark.helpumta.ui.screen.session.SessionScreen
+import com.jinsupark.helpumta.ui.screen.session.SessionViewModel
 
 @Composable
 fun NavGraph(
@@ -93,6 +95,16 @@ fun NavGraph(
                 },
                 onNavigateToPlanner = {
                     navController.navigate(Screen.Planner.route)
+                },
+                onStartSession = { blockId ->
+                    navController.navigate(Screen.Session.createRoute(blockId)) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenSession = {
+                    navController.navigate(Screen.Session.createRoute()) {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -257,6 +269,22 @@ fun NavGraph(
         }
         composable(Screen.PlanImport.route) {
             PlanImportScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+        composable(
+            route = Screen.Session.route,
+            arguments = listOf(
+                navArgument(SessionViewModel.ARG_BLOCK_ID) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            ),
+            // 진행 중 알림을 누르면 여기로 온다 (SessionNotifications와 주소가 같아야 한다)
+            deepLinks = listOf(navDeepLink { uriPattern = "helpumta://session" })
+        ) {
+            SessionScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }

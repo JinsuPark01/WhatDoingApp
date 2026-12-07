@@ -2,19 +2,17 @@ package com.jinsupark.helpumta.ui.screen.home.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,22 +22,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jinsupark.helpumta.domain.model.plan.PlanBlock
-import com.jinsupark.helpumta.domain.model.plan.PlanItem
 import com.jinsupark.helpumta.domain.model.plan.TodayPlan
-import com.jinsupark.helpumta.ui.util.detailText
+import com.jinsupark.helpumta.domain.model.session.WorkoutSession
+import com.jinsupark.helpumta.ui.components.PlanCheckRow
+import com.jinsupark.helpumta.ui.util.formatElapsed
+import com.jinsupark.helpumta.ui.util.rememberNow
 
 /**
  * 계획이 없으면 '계획 짜기'로 안내, 있으면 오늘 체크리스트.
  * 체크를 플래너 화면이 아니라 홈에서 바로 하게 둔다 — 매일 여는 곳에서 체크해야 계속 쓴다.
+ * 운동 중이면 맨 위에 진행 배너를 두고, 시작 버튼은 숨긴다 (운동은 한 번에 하나).
  */
 @Composable
 fun TodayPlanSection(
     plan: TodayPlan?,
+    activeSession: WorkoutSession?,
     onToggle: (itemId: String) -> Unit,
     onOpenPlanner: () -> Unit,
+    onStartSession: (blockId: String) -> Unit,
+    onOpenSession: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -76,6 +80,10 @@ fun TodayPlanSection(
 
         Spacer(Modifier.height(6.dp))
 
+        if (activeSession != null) {
+            ActiveSessionBanner(session = activeSession, onClick = onOpenSession)
+        }
+
         when {
             plan == null -> Text(
                 text = "계획을 세워두면 여기서 바로 체크할 수 있어요",
@@ -97,7 +105,9 @@ fun TodayPlanSection(
                     BlockChecklist(
                         block = block,
                         checked = plan.checked,
-                        onToggle = onToggle
+                        canStart = activeSession == null,
+                        onToggle = onToggle,
+                        onStart = { onStartSession(block.id) }
                     )
                 }
             }
@@ -106,10 +116,57 @@ fun TodayPlanSection(
 }
 
 @Composable
+private fun ActiveSessionBanner(
+    session: WorkoutSession,
+    onClick: () -> Unit
+) {
+    val now = rememberNow()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 6.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "운동 중",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = session.title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = formatElapsed(now - session.startedAt),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "진행 화면으로",
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
 private fun BlockChecklist(
     block: PlanBlock,
     checked: Set<String>,
-    onToggle: (String) -> Unit
+    canStart: Boolean,
+    onToggle: (String) -> Unit,
+    onStart: () -> Unit
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     val done = block.items.count { it.id in checked }
@@ -122,7 +179,8 @@ private fun BlockChecklist(
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.small)
                 .then(if (hasItems) Modifier.clickable { expanded = !expanded } else Modifier)
-                .padding(vertical = 8.dp),
+                // 시작 버튼이 숨겨져도(운동 중) 줄 높이가 같아야 아래 목록이 들썩이지 않는다
+                .heightIn(min = 44.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -138,6 +196,21 @@ private fun BlockChecklist(
                 else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.weight(1f))
+            if (canStart) {
+                TextButton(
+                    onClick = onStart,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.height(36.dp)
+                ) {
+                    Icon(
+                        Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(2.dp))
+                    Text("시작", style = MaterialTheme.typography.labelLarge)
+                }
+            }
             if (hasItems) {
                 Icon(
                     if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
@@ -158,69 +231,6 @@ private fun BlockChecklist(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun PlanCheckRow(
-    item: PlanItem,
-    checked: Boolean,
-    onToggle: () -> Unit
-) {
-    val detail = item.detailText()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CheckCircle(checked = checked)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.name,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (checked) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.onSurface
-            )
-            if (detail.isNotBlank()) {
-                Text(
-                    text = detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CheckCircle(checked: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(22.dp)
-            .clip(CircleShape)
-            .then(
-                if (checked) Modifier.background(MaterialTheme.colorScheme.primary)
-                else Modifier.border(
-                    1.5.dp,
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    CircleShape
-                )
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        if (checked) {
-            Icon(
-                Icons.Default.Check,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(14.dp)
-            )
         }
     }
 }

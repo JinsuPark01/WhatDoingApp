@@ -7,9 +7,11 @@ import com.jinsupark.helpumta.data.repository.GroupRepositoryImpl
 import com.jinsupark.helpumta.data.repository.PlanImportRepositoryImpl
 import com.jinsupark.helpumta.data.repository.PlanRepositoryImpl
 import com.jinsupark.helpumta.data.repository.RecordRepositoryImpl
+import com.jinsupark.helpumta.data.repository.SessionRepositoryImpl
 import com.jinsupark.helpumta.data.repository.SettingsRepositoryImpl
 import com.jinsupark.helpumta.data.repository.UserRepositoryImpl
 import com.jinsupark.helpumta.data.repository.WorkoutTypeHistoryRepositoryImpl
+import com.jinsupark.helpumta.data.session.SessionNotifierImpl
 import com.jinsupark.helpumta.domain.repository.AuthRepository
 import com.jinsupark.helpumta.domain.repository.ExtractPersonalStyleRepository
 import com.jinsupark.helpumta.domain.repository.ExtractStyleRepository
@@ -17,6 +19,8 @@ import com.jinsupark.helpumta.domain.repository.GroupRepository
 import com.jinsupark.helpumta.domain.repository.PlanImportRepository
 import com.jinsupark.helpumta.domain.repository.PlanRepository
 import com.jinsupark.helpumta.domain.repository.RecordRepository
+import com.jinsupark.helpumta.domain.repository.SessionNotifier
+import com.jinsupark.helpumta.domain.repository.SessionRepository
 import com.jinsupark.helpumta.domain.repository.SettingsRepository
 import com.jinsupark.helpumta.domain.repository.UserRepository
 import com.jinsupark.helpumta.domain.repository.WorkoutTypeHistoryRepository
@@ -89,4 +93,16 @@ abstract class RepositoryModule {
     abstract fun bindPlanImportRepository(
         planImportRepositoryImpl: PlanImportRepositoryImpl
     ): PlanImportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSessionRepository(
+        sessionRepositoryImpl: SessionRepositoryImpl
+    ): SessionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSessionNotifier(
+        sessionNotifierImpl: SessionNotifierImpl
+    ): SessionNotifier
 }

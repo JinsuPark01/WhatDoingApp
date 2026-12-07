@@ -53,7 +53,9 @@ fun HomeScreen(
     onNavigateToCreateGroup: () -> Unit,
     onNavigateToMyPage: () -> Unit,
     onNavigateToExtractPersonal: () -> Unit,
-    onNavigateToPlanner: () -> Unit
+    onNavigateToPlanner: () -> Unit,
+    onStartSession: (blockId: String) -> Unit,
+    onOpenSession: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -69,7 +71,7 @@ fun HomeScreen(
         if (!isGranted) showPermissionDeniedDialog = true
     }
 
-    // 플래너에서 고치고 돌아와도 여기서 다시 불러와 오늘의 계획이 맞춰진다
+    // 플래너나 운동 진행 화면에서 체크하고 돌아와도 여기서 다시 불러와 오늘의 계획이 맞춰진다
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -145,7 +147,9 @@ fun HomeScreen(
         onPlannerClick = onNavigateToPlanner,
         onTogglePlanItem = { itemId ->
             viewModel.handleIntent(HomeContract.Intent.TogglePlanItem(itemId))
-        }
+        },
+        onStartSession = onStartSession,
+        onOpenSession = onOpenSession
     )
 }
 
@@ -157,7 +161,9 @@ private fun HomeContent(
     onMyPageClick: () -> Unit,
     onExtractPersonalClick: () -> Unit,
     onPlannerClick: () -> Unit,
-    onTogglePlanItem: (String) -> Unit
+    onTogglePlanItem: (String) -> Unit,
+    onStartSession: (String) -> Unit,
+    onOpenSession: () -> Unit
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -227,6 +233,19 @@ private fun HomeContent(
                         bottom = 100.dp   // FAB 가림 방지
                     )
 
+                    val todayPlan: @Composable () -> Unit = {
+                        HomeSection {
+                            TodayPlanSection(
+                                plan = uiState.todayPlan,
+                                activeSession = uiState.activeSession,
+                                onToggle = onTogglePlanItem,
+                                onOpenPlanner = onPlannerClick,
+                                onStartSession = onStartSession,
+                                onOpenSession = onOpenSession
+                            )
+                        }
+                    }
+
                     when (uiState.homeLayout) {
                         HomeLayout.GRID -> {
                             LazyVerticalGrid(
@@ -242,13 +261,7 @@ private fun HomeContent(
                                 }
                                 if (uiState.isPlanLoaded) {
                                     item(key = TODAY_PLAN_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                                        HomeSection {
-                                            TodayPlanSection(
-                                                plan = uiState.todayPlan,
-                                                onToggle = onTogglePlanItem,
-                                                onOpenPlanner = onPlannerClick
-                                            )
-                                        }
+                                        todayPlan()
                                     }
                                 }
                                 item(key = GROUP_TITLE_KEY, span = { GridItemSpan(maxLineSpan) }) {
@@ -277,13 +290,7 @@ private fun HomeContent(
                                 }
                                 if (uiState.isPlanLoaded) {
                                     item(key = TODAY_PLAN_KEY) {
-                                        HomeSection {
-                                            TodayPlanSection(
-                                                plan = uiState.todayPlan,
-                                                onToggle = onTogglePlanItem,
-                                                onOpenPlanner = onPlannerClick
-                                            )
-                                        }
+                                        todayPlan()
                                     }
                                 }
                                 item(key = GROUP_TITLE_KEY) {
@@ -470,7 +477,9 @@ private fun HomeContentPreview() {
             onMyPageClick = {},
             onExtractPersonalClick = {},
             onPlannerClick = {},
-            onTogglePlanItem = {}
+            onTogglePlanItem = {},
+            onStartSession = {},
+            onOpenSession = {}
         )
     }
 }
@@ -486,7 +495,9 @@ private fun HomeContentEmptyPreview() {
             onMyPageClick = {},
             onExtractPersonalClick = {},
             onPlannerClick = {},
-            onTogglePlanItem = {}
+            onTogglePlanItem = {},
+            onStartSession = {},
+            onOpenSession = {}
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.jinsupark.helpumta.ui.navigation
 
+import android.net.Uri
+
 sealed class Screen(val route: String) {
     // 인증
     object Login : Screen("login")
@@ -8,6 +10,7 @@ sealed class Screen(val route: String) {
 
     // 메인
     object Home : Screen("home")
+
     object WriteRecord : Screen("record/{groupId}?recordId={recordId}") {
         fun createRoute(groupId: String, recordId: String? = null) =
             if (recordId != null) "record/$groupId?recordId=$recordId"
@@ -39,4 +42,10 @@ sealed class Screen(val route: String) {
     // 플래너 — 개인 주간 계획
     object Planner : Screen("planner")
     object PlanImport : Screen("plan_import")
+
+    // 운동 진행 — 홈의 시작 버튼은 blockId를 넘기고, 알림·배너로 돌아올 때는 없다
+    object Session : Screen("session?blockId={blockId}") {
+        fun createRoute(blockId: String? = null) =
+            if (blockId != null) "session?blockId=${Uri.encode(blockId)}" else "session"
+    }
 }
