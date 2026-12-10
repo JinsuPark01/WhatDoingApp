@@ -261,15 +261,29 @@ fun NavGraph(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        composable(Screen.Planner.route) {
+        composable(Screen.Planner.route) { backStackEntry ->
+            // AI 가져오기에서 적용하고 돌아오면 되돌리기 스낵바를 띄운다
+            val planImported by backStackEntry.savedStateHandle
+                .getStateFlow("planImported", false)
+                .collectAsStateWithLifecycle()
+
             PlannerScreen(
+                planImported = planImported,
+                onPlanImportedHandled = {
+                    backStackEntry.savedStateHandle["planImported"] = false
+                },
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToImport = { navController.navigate(Screen.PlanImport.route) }
             )
         }
         composable(Screen.PlanImport.route) {
             PlanImportScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
+                onApplied = {
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle?.set("planImported", true)
+                    navController.popBackStack()
+                }
             )
         }
         composable(

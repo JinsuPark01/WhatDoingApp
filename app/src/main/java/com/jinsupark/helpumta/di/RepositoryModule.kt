@@ -6,6 +6,7 @@ import com.jinsupark.helpumta.data.repository.ExtractStyleRepositoryImpl
 import com.jinsupark.helpumta.data.repository.GroupRepositoryImpl
 import com.jinsupark.helpumta.data.repository.PlanImportRepositoryImpl
 import com.jinsupark.helpumta.data.repository.PlanRepositoryImpl
+import com.jinsupark.helpumta.data.repository.PlanUndoStoreImpl
 import com.jinsupark.helpumta.data.repository.RecordRepositoryImpl
 import com.jinsupark.helpumta.data.repository.SessionRepositoryImpl
 import com.jinsupark.helpumta.data.repository.SettingsRepositoryImpl
@@ -18,6 +19,7 @@ import com.jinsupark.helpumta.domain.repository.ExtractStyleRepository
 import com.jinsupark.helpumta.domain.repository.GroupRepository
 import com.jinsupark.helpumta.domain.repository.PlanImportRepository
 import com.jinsupark.helpumta.domain.repository.PlanRepository
+import com.jinsupark.helpumta.domain.repository.PlanUndoStore
 import com.jinsupark.helpumta.domain.repository.RecordRepository
 import com.jinsupark.helpumta.domain.repository.SessionNotifier
 import com.jinsupark.helpumta.domain.repository.SessionRepository
@@ -93,6 +95,12 @@ abstract class RepositoryModule {
     abstract fun bindPlanImportRepository(
         planImportRepositoryImpl: PlanImportRepositoryImpl
     ): PlanImportRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlanUndoStore(
+        planUndoStoreImpl: PlanUndoStoreImpl
+    ): PlanUndoStore
 
     @Binds
     @Singleton

@@ -23,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jinsupark.helpumta.domain.model.plan.ImportedPlan
 import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
+import com.jinsupark.helpumta.ui.screen.plan.components.ApplyPlanSheet
 import com.jinsupark.helpumta.ui.screen.plan.components.PlanPreviewList
 import com.jinsupark.helpumta.ui.screen.plan.components.PlanReportSheet
 
@@ -41,18 +42,18 @@ private const val PLACEHOLDER = "예) 월요일 하체 - 스쿼트 4세트 8회,
 @Composable
 fun PlanImportScreen(
     viewModel: PlanImportViewModel = hiltViewModel(),
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onApplied: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var showReplaceDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.sideEffect.collect { effect ->
             when (effect) {
                 is PlanImportContract.SideEffect.ShowToast ->
                     Toast.makeText(context, effect.message, Toast.LENGTH_SHORT).show()
-                PlanImportContract.SideEffect.Applied -> onNavigateBack()
+                PlanImportContract.SideEffect.Applied -> onApplied()
             }
         }
     }
@@ -105,13 +106,20 @@ fun PlanImportScreen(
                 isReported = uiState.isReported,
                 onReport = { viewModel.handleIntent(PlanImportContract.Intent.OpenReport) },
                 onEdit = { viewModel.handleIntent(PlanImportContract.Intent.BackToInput) },
-                onApply = {
-                    if (uiState.hasExistingPlan) showReplaceDialog = true
-                    else viewModel.handleIntent(PlanImportContract.Intent.Apply)
-                },
+                onApply = { viewModel.handleIntent(PlanImportContract.Intent.OpenApply) },
                 modifier = Modifier.padding(paddingValues)
             )
         }
+    }
+
+    if (uiState.isApplySheetOpen) {
+        ApplyPlanSheet(
+            isApplying = uiState.isApplying,
+            onApply = { scope, mode ->
+                viewModel.handleIntent(PlanImportContract.Intent.Apply(scope, mode))
+            },
+            onDismiss = { viewModel.handleIntent(PlanImportContract.Intent.DismissApply) }
+        )
     }
 
     if (uiState.isReportSheetOpen) {
@@ -123,25 +131,6 @@ fun PlanImportScreen(
             onMemoChange = { viewModel.handleIntent(PlanImportContract.Intent.UpdateReportMemo(it)) },
             onSubmit = { viewModel.handleIntent(PlanImportContract.Intent.SubmitReport) },
             onDismiss = { viewModel.handleIntent(PlanImportContract.Intent.DismissReport) }
-        )
-    }
-
-    if (showReplaceDialog) {
-        AlertDialog(
-            onDismissRequest = { showReplaceDialog = false },
-            title = { Text("지금 계획을 바꿀까요?") },
-            text = { Text("플래너에 있던 계획이 이 계획으로 바뀌어요.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showReplaceDialog = false
-                        viewModel.handleIntent(PlanImportContract.Intent.Apply)
-                    }
-                ) { Text("바꾸기") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showReplaceDialog = false }) { Text("취소") }
-            }
         )
     }
 }
@@ -296,15 +285,7 @@ private fun PreviewContent(
                     .weight(1f)
                     .height(52.dp)
             ) {
-                if (isApplying) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = LocalContentColor.current
-                    )
-                } else {
-                    Text("플래너에 적용", style = MaterialTheme.typography.labelLarge)
-                }
+                Text("플래너에 적용", style = MaterialTheme.typography.labelLarge)
             }
         }
     }

@@ -14,4 +14,21 @@ object DayKeys {
     // 문서 id로 쓰는 키라 기기 언어와 무관하게 숫자가 나오도록 Locale.US
     fun dayKey(millis: Long): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(millis))
+
+    // 그 주 월요일의 dayKey — 이번 주 계획 문서 id
+    fun weekKey(millis: Long): String {
+        val monday = Calendar.getInstance().apply {
+            timeInMillis = millis
+            add(Calendar.DAY_OF_YEAR, -weekdayIndex(millis))
+        }
+        return dayKey(monday.timeInMillis)
+    }
+
+    fun previousWeekKey(millis: Long): String {
+        val lastWeek = Calendar.getInstance().apply {
+            timeInMillis = millis
+            add(Calendar.DAY_OF_YEAR, -7)
+        }
+        return weekKey(lastWeek.timeInMillis)
+    }
 }

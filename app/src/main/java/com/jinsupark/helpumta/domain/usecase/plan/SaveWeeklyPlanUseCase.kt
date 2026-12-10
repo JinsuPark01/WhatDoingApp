@@ -3,6 +3,7 @@ package com.jinsupark.helpumta.domain.usecase.plan
 import com.jinsupark.helpumta.domain.model.plan.PlanBlock
 import com.jinsupark.helpumta.domain.model.plan.PlanItem
 import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
+import com.jinsupark.helpumta.domain.model.plan.PlanTarget
 import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 import com.jinsupark.helpumta.domain.repository.AuthRepository
 import com.jinsupark.helpumta.domain.repository.PlanRepository
@@ -16,7 +17,7 @@ class SaveWeeklyPlanUseCase @Inject constructor(
     private val planRepository: PlanRepository,
     private val authRepository: AuthRepository
 ) {
-    suspend operator fun invoke(plan: WeeklyPlan): Result<WeeklyPlan> {
+    suspend operator fun invoke(plan: WeeklyPlan, target: PlanTarget): Result<WeeklyPlan> {
         val userId = authRepository.getCurrentUserId()
             ?: return Result.failure(Exception("로그인이 필요합니다"))
 
@@ -37,7 +38,7 @@ class SaveWeeklyPlanUseCase @Inject constructor(
                 .sortedBy { it.weekday }
         )
 
-        return planRepository.savePlan(userId, sanitized).map { sanitized }
+        return planRepository.savePlan(userId, target, sanitized).map { sanitized }
     }
 
     private fun PlanBlock.sanitized(): PlanBlock = copy(

@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.jinsupark.helpumta.data.mapper.toFirestoreMap
 import com.jinsupark.helpumta.data.mapper.toWeeklyPlan
+import com.jinsupark.helpumta.domain.model.plan.PlanTarget
 import com.jinsupark.helpumta.domain.model.plan.WeeklyPlan
 import com.jinsupark.helpumta.domain.repository.PlanRepository
 import kotlinx.coroutines.CancellationException
@@ -16,18 +17,37 @@ class PlanRepositoryImpl @Inject constructor(
 ) : PlanRepository {
 
     // 탈퇴 시 cleanupDeletedUser의 recursiveDelete(users/{uid})가 하위 컬렉션째 지운다
-    private fun planDoc(userId: String) =
-        firestore.collection("users").document(userId).collection("plans").document(CURRENT_PLAN)
+    private fun plans(userId: String) =
+        firestore.collection("users").document(userId).collection("plans")
+
+    // 루틴은 "routine", 주별 계획은 그 주 월요일 날짜 — 둘이 겹칠 일이 없다
+    private fun planDoc(userId: String, target: PlanTarget) = plans(userId).document(
+        when (target) {
+            PlanTarget.Routine -> ROUTINE
+            is PlanTarget.Week -> target.weekKey
+        }
+    )
 
     private fun logDoc(userId: String, dateKey: String) =
         firestore.collection("users").document(userId).collection("planLogs").document(dateKey)
 
-    override suspend fun getPlan(userId: String): Result<WeeklyPlan?> = runSuspend {
-        planDoc(userId).get().await().toWeeklyPlan()
+    // 루틴 문서가 생기기 전(개발 중) 계획은 "current"에 있다 — 루틴을 처음 저장하면 그 뒤로는 안 읽힌다
+    override suspend fun getRoutine(userId: String): Result<WeeklyPlan?> = runSuspend {
+        plans(userId).document(ROUTINE).get().await().toWeeklyPlan()
+            ?: plans(userId).document(LEGACY_CURRENT).get().await().toWeeklyPlan()
     }
 
-    override suspend fun savePlan(userId: String, plan: WeeklyPlan): Result<Unit> = runSuspend {
-        planDoc(userId).set(plan.toFirestoreMap()).await()
+    override suspend fun getWeek(userId: String, weekKey: String): Result<WeeklyPlan?> = runSuspend {
+        planDoc(userId, PlanTarget.Week(weekKey)).get().await().toWeeklyPlan()
+    }
+
+    override suspend fun savePlan(userId: String, target: PlanTarget, plan: WeeklyPlan): Result<Unit> = runSuspend {
+        planDoc(userId, target).set(plan.toFirestoreMap()).await()
+        Unit
+    }
+
+    override suspend fun deletePlan(userId: String, target: PlanTarget): Result<Unit> = runSuspend {
+        planDoc(userId, target).delete().await()
         Unit
     }
 
@@ -67,7 +87,7 @@ class PlanRepositoryImpl @Inject constructor(
         }
 
     private companion object {
-        // 지금은 계획 하나 — 여러 개를 두게 되면 문서를 늘린다
-        const val CURRENT_PLAN = "current"
+        const val ROUTINE = "routine"
+        const val LEGACY_CURRENT = "current"
     }
 }

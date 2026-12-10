@@ -2,14 +2,15 @@ package com.jinsupark.helpumta.ui.screen.plan
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jinsupark.helpumta.domain.model.plan.ApplyMode
 import com.jinsupark.helpumta.domain.model.plan.PlanImportException
 import com.jinsupark.helpumta.domain.model.plan.PlanImportException.Reason
 import com.jinsupark.helpumta.domain.model.plan.PlanPolicy
 import com.jinsupark.helpumta.domain.model.plan.PlanReport
 import com.jinsupark.helpumta.domain.model.plan.PlanReportPolicy
-import com.jinsupark.helpumta.domain.usecase.plan.GetWeeklyPlanUseCase
+import com.jinsupark.helpumta.domain.model.plan.PlanScope
+import com.jinsupark.helpumta.domain.usecase.plan.ApplyImportedPlanUseCase
 import com.jinsupark.helpumta.domain.usecase.plan.ReportPlanImportUseCase
-import com.jinsupark.helpumta.domain.usecase.plan.SaveWeeklyPlanUseCase
 import com.jinsupark.helpumta.domain.usecase.plan.StructurePlanTextUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,8 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class PlanImportViewModel @Inject constructor(
     private val structurePlanTextUseCase: StructurePlanTextUseCase,
-    private val getWeeklyPlanUseCase: GetWeeklyPlanUseCase,
-    private val saveWeeklyPlanUseCase: SaveWeeklyPlanUseCase,
+    private val applyImportedPlanUseCase: ApplyImportedPlanUseCase,
     private val reportPlanImportUseCase: ReportPlanImportUseCase
 ) : ViewModel() {
 
@@ -34,17 +34,17 @@ class PlanImportViewModel @Inject constructor(
     private val _sideEffect = MutableSharedFlow<PlanImportContract.SideEffect>()
     val sideEffect = _sideEffect.asSharedFlow()
 
-    init {
-        checkExistingPlan()
-    }
-
     fun handleIntent(intent: PlanImportContract.Intent) {
         when (intent) {
             is PlanImportContract.Intent.UpdateText ->
                 _uiState.update { it.copy(text = intent.text.take(PlanPolicy.MAX_IMPORT_TEXT_LENGTH)) }
             PlanImportContract.Intent.Structure -> structure()
             PlanImportContract.Intent.BackToInput -> _uiState.update { it.copy(preview = null) }
-            PlanImportContract.Intent.Apply -> apply()
+            PlanImportContract.Intent.OpenApply ->
+                _uiState.update { it.copy(isApplySheetOpen = true) }
+            PlanImportContract.Intent.DismissApply ->
+                _uiState.update { it.copy(isApplySheetOpen = false) }
+            is PlanImportContract.Intent.Apply -> apply(intent.scope, intent.mode)
             PlanImportContract.Intent.OpenReport ->
                 _uiState.update { it.copy(isReportSheetOpen = true) }
             PlanImportContract.Intent.DismissReport ->
@@ -54,17 +54,6 @@ class PlanImportViewModel @Inject constructor(
             is PlanImportContract.Intent.UpdateReportMemo ->
                 _uiState.update { it.copy(reportMemo = intent.memo.take(PlanReportPolicy.MAX_MEMO_LENGTH)) }
             PlanImportContract.Intent.SubmitReport -> submitReport()
-        }
-    }
-
-    // 덮어쓰기 확인을 띄울지 정하는 용도 — 실패하면 확인을 띄우는 쪽(안전한 쪽)으로 둔다
-    private fun checkExistingPlan() {
-        viewModelScope.launch {
-            val hasPlan = getWeeklyPlanUseCase().fold(
-                onSuccess = { plan -> plan?.days?.any { it.items.isNotEmpty() } == true },
-                onFailure = { true }
-            )
-            _uiState.update { it.copy(hasExistingPlan = hasPlan) }
         }
     }
 
@@ -95,16 +84,17 @@ class PlanImportViewModel @Inject constructor(
         }
     }
 
-    private fun apply() {
+    // 적용 결과 안내와 되돌리기는 플래너 화면의 스낵바가 맡는다
+    private fun apply(scope: PlanScope, mode: ApplyMode) {
         val state = _uiState.value
         val preview = state.preview ?: return
         if (state.isApplying) return
 
         _uiState.update { it.copy(isApplying = true) }
         viewModelScope.launch {
-            saveWeeklyPlanUseCase(preview.plan).fold(
+            applyImportedPlanUseCase(preview.plan, scope, mode).fold(
                 onSuccess = {
-                    _sideEffect.emit(PlanImportContract.SideEffect.ShowToast("플래너에 적용했어요"))
+                    _uiState.update { it.copy(isApplying = false, isApplySheetOpen = false) }
                     _sideEffect.emit(PlanImportContract.SideEffect.Applied)
                 },
                 onFailure = {
